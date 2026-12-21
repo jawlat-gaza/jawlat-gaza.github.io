@@ -18,15 +18,15 @@ h2{font-size:20px}h3{font-size:17px;margin-bottom:12px}
 button,input,select,textarea{font-family:inherit;font-size:15px}
 .hidden{display:none!important}
 header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
-.hwrap{max-width:1150px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.hwrap{max-width:1250px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.brand b{font-size:18px;display:block;color:var(--honey-d)}
+.brand b{font-size:18px;display:block;color:var(--honey-d);white-space:nowrap}
 .brand small{color:var(--muted);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo{width:54px;height:54px;border-radius:50%;object-fit:contain;flex:none}
 .logo-fb{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--honey-l),var(--honey));color:#fff;display:grid;place-items:center;font-family:Alexandria;font-size:20px;flex:none}
 .who{display:flex;align-items:center;gap:8px;font-size:14px}
 .chip{background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;color:var(--honey-d)}
-main{max-width:1150px;width:100%;margin:auto;padding:18px 16px 30px;flex:1}
+main{max-width:1250px;width:100%;margin:auto;padding:18px 16px 30px;flex:1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px rgba(154,100,20,.05)}
 .btn{background:var(--honey);color:#fff;border:0;border-radius:10px;padding:9px 18px;cursor:pointer;font-weight:500}
 .btn:hover{background:var(--honey-d)}
@@ -92,6 +92,18 @@ footer b{color:var(--honey-d);font-weight:500}
 .pv{background:var(--soft);border:1px dashed var(--honey);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .adm-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-6px 0 16px}.adm-tools select{width:auto;min-width:200px}
 .help h3{margin:14px 0 6px}.help ul{margin:0;padding-inline-start:20px}.help li{margin-bottom:4px}
+@media(max-width:600px){.att .tg{width:100%}.att .tg button{flex:1}.allbtns button{flex:1}}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}
+.side{position:sticky;top:92px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:3px}
+.side button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:0;background:none;color:var(--brown);cursor:pointer;text-align:right;font-size:15px;width:100%}
+.side button:hover{background:var(--hover)}.side button.on{background:var(--soft);color:var(--honey-d);font-weight:600;box-shadow:inset -3px 0 0 var(--honey)}
+.side .ic{width:22px;text-align:center;flex:none}.side .sh{font-size:12px;color:var(--muted);padding:8px 12px 2px}.side hr{border:0;border-top:1px solid var(--line);margin:6px 4px;width:auto}
+@media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.side{top:84px;z-index:5;flex-direction:row;overflow-x:auto;padding:6px;border-radius:12px}.side button{white-space:nowrap;padding:8px 12px;width:auto}.side .sh,.side hr{display:none}}
+.days{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.days button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--inp);color:var(--muted);cursor:pointer;font-family:Alexandria,inherit;font-size:14px;padding:0}
+.days button.has{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}.days button.today{outline:2px solid var(--honey);outline-offset:1px}.days button.fut{opacity:.45}.days button:hover{border-color:var(--honey)}
+.dleg{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}.dleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}
+.allbtns{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}.allbtns button{flex:1;min-width:140px;padding:10px;border-radius:10px;cursor:pointer;font-size:15px;font-weight:600;background:var(--card)}
+.allbtns .ap{border:1.5px solid var(--ok);color:var(--ok)}.allbtns .aa{border:1.5px solid var(--bad);color:var(--bad)}.allbtns .ap:hover{background:var(--okbg)}.allbtns .aa:hover{background:var(--soft)}
 @media(max-width:600px){.who .nm{display:none}.brand small{display:none}.ring{margin:auto}.brand b{font-size:16px}}
 </style>
 <style id="rcss"></style>
@@ -407,9 +419,9 @@ async function renderDaee(){
   const m = $('#main');
   const nowT = new Date().toTimeString().slice(0,5);
   S.marks = new Map((S.session.staff||[]).map(n=>[n,'p']));
-  m.innerHTML = `${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة مشرف منطقة <b>${esc(S.session.area||'')}</b> كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="toolbar"><h2>أهلاً، ${esc(S.session.name)}${S.session.area?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>
-  <section class="card"><h3>نسبة الإنجاز — <span id="mLbl"></span></h3><div id="dProg" class="loading">جارٍ التحميل…</div></section>
-  <section class="card"><h3>➕ تسجيل جولة</h3><form id="addForm"><div class="row3">
+  m.innerHTML = `${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة مشرف منطقة <b>${esc(S.session.area||'')}</b> كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">القائمة</div><button class="on" data-act="goSec" data-id="secProg"><span class="ic">📊</span>نسبة الإنجاز</button><button data-act="goSec" data-id="secForm"><span class="ic">➕</span>تسجيل جولة</button><button data-act="goSec" data-id="secList"><span class="ic">📋</span>جولاتي</button><hr><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="toolbar"><h2>أهلاً، ${esc(S.session.name)}${S.session.area?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>
+  <section class="card" id="secProg" style="scroll-margin-top:90px"><h3>نسبة الإنجاز — <span id="mLbl"></span></h3><div id="dProg" class="loading">جارٍ التحميل…</div><div id="dDays"></div></section>
+  <section class="card" id="secForm" style="scroll-margin-top:90px"><h3>➕ تسجيل جولة</h3><form id="addForm"><div class="row3">
     <div><label>اليوم والتاريخ — <b id="fDay" style="color:var(--honey-d)">${dayName(today())}</b></label><input type="date" id="fDate" value="${today()}" required></div>
     <div><label>الوقت</label><input type="time" id="fTime" value="${nowT}"></div>
     <div><label>الفئة المستهدفة</label><input id="fCat" placeholder="مثال: أصحاب المحلات والمتسوقون"></div></div>
@@ -417,12 +429,12 @@ async function renderDaee(){
     <div><label>مكان الجولة</label><select id="fPlaceT">${placesList().map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
     <div><label>المكان بالتحديد</label><input id="fPlace" placeholder="اسم السوق / المخيم / المركز"></div></div>
     <div style="margin-top:12px"><label>عنوان الجولة</label><input id="fTitle" required placeholder="مثال: جولة إيمانية في سوق فراس"></div>
-    <h3 style="margin:16px 0 8px">الحضور والغياب</h3><div class="cnt" id="cnt"></div><div id="attList"></div>
+    <h3 style="margin:16px 0 8px">الحضور والغياب</h3><div class="cnt" id="cnt"></div><div class="allbtns"><button type="button" class="ap" data-act="allMark" data-id="p">✓ الكل حاضر</button><button type="button" class="aa" data-act="allMark" data-id="u">✕ الكل غائب</button></div><div id="attList"></div>
     <div style="display:flex;gap:8px;margin:6px 0 12px"><input id="newName" placeholder="إضافة اسم واعظ جديد لمنطقتك"><button type="button" class="btn ghost" data-act="addName" style="white-space:nowrap">إضافة</button></div>
     <label>ملاحظات (اختياري)</label><textarea id="fNotes" rows="3"></textarea>
     <div style="margin-top:12px"><label>صور الجولة (حتى 3 صور)</label><label class="btn ghost" style="display:inline-block;cursor:pointer;color:var(--honey-d);font-size:15px;margin-top:4px">📷 إضافة صور<input type="file" id="fPhotos" accept="image/*" multiple hidden></label><div class="rph" id="pend" style="margin-top:8px"></div></div>
     <div style="margin-top:12px"><button class="btn">حفظ الجولة</button></div></form></section>
-  <section class="card"><h3>جولاتي في هذا الشهر</h3><div id="dList"></div></section>`;
+  <section class="card" id="secList" style="scroll-margin-top:90px"><h3>جولاتي في هذا الشهر</h3><div id="dList"></div></section></div></div>`;
   drawAtt(); S.pending = []; drawPending();
   $('#fPhotos').onchange = async ev => {
     const files = [...ev.target.files]; ev.target.value = '';
@@ -451,10 +463,16 @@ async function renderDaee(){
   };
   loadDaee();
 }
+function daysHTML(list){
+  const [y,m] = S.month.split('-').map(Number), n = new Date(y, m, 0).getDate(), t = today();
+  const has = new Set(list.map(e=>+String(e.date||'').slice(8,10)));
+  const cnt = [...has].filter(d=>d>=1&&d<=n).length;
+  return `<h3 style="margin:18px 0 0;font-size:15px">أيام الشهر <small style="color:var(--muted);font-weight:400">— سُجّلت جولات في ${cnt} يوم من ${n}</small></h3><div class="days">${Array.from({length:n},(_,i)=>{const d=i+1, ds=S.month+'-'+String(d).padStart(2,'0'); return `<button type="button" class="${has.has(d)?'has':''} ${ds===t?'today':''} ${ds>t?'fut':''}" data-act="pickDay" data-id="${d}" title="${dayName(ds)} ${ds}">${d}</button>`;}).join('')}</div><div class="dleg"><span><i style="background:var(--ok)"></i>فيه جولة</span><span><i style="background:var(--inp);border:1px solid var(--line)"></i>بدون جولة</span><span><i style="outline:2px solid var(--honey)"></i>اليوم</span><span>اضغط على يوم لتسجيل جولة فيه</span></div>`;
+}
 function drawPending(){ const b = $('#pend'); if (!b) return; b.innerHTML = (S.pending||[]).map((p,i)=>`<div style="position:relative;width:110px"><img src="${p}" style="width:110px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button type="button" class="mini danger" data-act="rmPhoto" data-id="${i}" style="position:absolute;top:2px;left:2px;margin:0">✕</button></div>`).join(''); }
 function drawAtt(){
   const L = [...S.marks];
-  $('#attList').innerHTML = L.length ? L.map(([n,v],i)=>`<div class="att"><span>${esc(n)}</span><span class="tg">${[['p','حاضر'],['u','غائب بدون عذر'],['x','غائب بعذر']].map(([k,l])=>`<button type="button" class="${k} ${v===k?'on':''}" data-act="mark" data-id="${i}" data-v="${k}">${l}</button>`).join('')}</span></div>`).join('') : '<p class="empty">لا توجد أسماء وعّاظ لمنطقتك بعد — أضفها من الأسفل</p>';
+  $('#attList').innerHTML = L.length ? L.map(([n,v],i)=>`<div class="att"><span class="nm2"><small>${i+1}</small>${esc(n)}</span><span class="tg">${[['p','✓ حاضر'],['u','✕ غائب بدون عذر'],['x','غائب بعذر']].map(([k,l])=>`<button type="button" class="${k} ${v===k?'on':''}" data-act="mark" data-id="${i}" data-v="${k}">${l}</button>`).join('')}</span></div>`).join('') : '<p class="empty">لا توجد أسماء وعّاظ لمنطقتك بعد — أضفها من الأسفل</p>';
   const c = {p:0,u:0,x:0}; S.marks.forEach(v=>c[v]++);
   $('#cnt').innerHTML = `<span>حاضر: ${c.p}</span><span>غائب بدون عذر: ${c.u}</span><span>غائب بعذر: ${c.x}</span>`;
 }
@@ -466,6 +484,7 @@ async function loadDaee(){
     $('#mLbl').textContent = monthName(S.month);
     $('#dProg').className = ''; $('#dProg').innerHTML = progHTML(progressFor(mine, S.types));
     $('#dList').innerHTML = entriesTable(mine, {del:true});
+    $('#dDays').innerHTML = daysHTML(mine);
   } catch(e){ toast(errMsg(e), 1); }
 }
 
@@ -474,10 +493,11 @@ const TABS = [['overview','نظرة عامة'],['log','سجل الجولات'],[
 async function renderAdmin(){
   const tabs = TABS.filter(t => t[0] !== 'admins' || S.session.owner);
   if (!tabs.some(t=>t[0]===S.tab)) S.tab = 'overview';
-  $('#main').innerHTML = `<div class="tabs">${tabs.map(([k,v])=>`<button class="tab ${S.tab===k?'on':''}" data-act="tab" data-id="${k}">${v}</button>`).join('')}</div><div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div>`;
+  const IC = {overview:'📊', log:'📋', daees:'📍', admins:'👤', settings:'⚙️'};
+  $('#main').innerHTML = `<div class="shell"><aside class="side"><div class="sh">لوحة التحكم</div>${tabs.map(([k,v])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-id="${k}"><span class="ic">${IC[k]}</span>${v}</button>`).join('')}<hr><button data-act="shareLink"><span class="ic">📤</span>إرسال الرابط</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div></div></div>`;
   try {
     S.types = tourTypes(); S.daees = await API.listDaees();
-    const tl = $('#admTools'); if (tl) tl.outerHTML = `<div class="adm-tools"><select data-act="previewSel"><option value="">👁 معاينة صفحة مشرف منطقة…</option>${S.daees.filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</select><button class="btn ghost" data-act="shareLink">📤 إرسال الرابط</button></div>`;
+    const tl = $('#admTools'); if (tl) tl.outerHTML = `<div class="adm-tools"><select data-act="previewSel"><option value="">👁 معاينة صفحة مشرف منطقة…</option>${S.daees.filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</select></div>`;
     if (S.tab==='overview' || S.tab==='log' || S.tab==='daees') S.entries = await API.entriesForMonth(S.month);
     const a = $('#adm'); a.className = '';
     if (S.tab==='admins') S.admins = await API.listAdmins();
@@ -654,6 +674,9 @@ document.addEventListener('click', async e => {
       if (act === 'copy'){ try { await navigator.clipboard.writeText(msg); toast('تم النسخ ✔'); } catch(err){ prompt('انسخ النص:', msg); } }
       else { let ph = String(d.phone||'').replace(/\D/g,''); if (ph.startsWith('0')) ph = '970' + ph.slice(1); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
     }
+    else if (act === 'allMark'){ [...S.marks.keys()].forEach(n=>S.marks.set(n,id)); drawAtt(); }
+    else if (act === 'goSec'){ const t = document.getElementById(id); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); document.querySelectorAll('.side button[data-act=goSec]').forEach(b=>b.classList.toggle('on', b===el)); }
+    else if (act === 'pickDay'){ const d = S.month + '-' + String(id).padStart(2,'0'); $('#fDate').value = d; $('#fDay').textContent = dayName(d); document.getElementById('secForm').scrollIntoView({behavior:'smooth', block:'start'}); toast('اخترت يوم ' + dayName(d) + ' ' + d); }
     else if (act === 'mark'){ const n = [...S.marks.keys()][+id]; if (n!==undefined){ S.marks.set(n, el.dataset.v); drawAtt(); } }
     else if (act === 'addName' && S.session.preview){ toast('هذه معاينة فقط', 1); }
     else if (act === 'addName'){
@@ -758,7 +781,7 @@ document.addEventListener('click', async e => {
 });
 
 /* ============ التشغيل ============ */
-document.getElementById('rcss').textContent = REPORT_CSS + `.att{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--inp)}.att .tg{display:flex;gap:4px}.att .tg button{border:1px solid var(--line);background:var(--card);color:var(--brown);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:13px}.att .tg button.on.p{background:var(--okbg);border-color:var(--ok);color:var(--ok);font-weight:600}.att .tg button.on.u{background:var(--soft);border-color:var(--bad);color:var(--bad);font-weight:600}.att .tg button.on.x{background:var(--soft);border-color:var(--honey);color:var(--honey-d);font-weight:600}.cnt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.cnt span{background:var(--soft);border-radius:99px;padding:2px 12px;font-size:13px}`;
+document.getElementById('rcss').textContent = REPORT_CSS + `.att{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--inp)}.att .tg{display:flex;gap:6px}.att .nm2{font-weight:500}.att .nm2 small{color:var(--muted);margin-inline-end:6px;font-family:Alexandria}.att .tg button{border:1px solid var(--line);background:var(--card);color:var(--brown);border-radius:9px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px}.att .tg button.on.p{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}.att .tg button.on.u{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600}.att .tg button.on.x{background:var(--honey);border-color:var(--honey);color:#fff;font-weight:600}.cnt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.cnt span{background:var(--soft);border-radius:99px;padding:2px 12px;font-size:13px}`;
 syncTheme();
 (async function boot(){
   $('#yr').textContent = new Date().getFullYear();
