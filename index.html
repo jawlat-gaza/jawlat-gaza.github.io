@@ -193,6 +193,7 @@ const FB = {
     return { uid:user.uid, role:'daee', ...p };
   },
   async signIn(u,p){ const c = await this.auth.signInWithEmailAndPassword(this.email(u), p); return this.session(c.user); },
+  resetPassword(email){ return this.auth.sendPasswordResetEmail(email); },
   restore(){ return new Promise(res => { const un = this.auth.onAuthStateChanged(async u => { un(); if (!u) return res(null); try { res(await this.session(u)); } catch(e){ res(null); } }); }); },
   signOut(){ return this.auth.signOut(); },
   async getSettings(){ const d = await this.db.collection('settings').doc('main').get(); return d.exists ? d.data() : {}; },
@@ -398,7 +399,8 @@ function showLogin(){
   $('#main').innerHTML = `<div class="card login"><div class="login-tools"><button class="hbtn" data-act="help" title="مساعدة">؟</button><button class="hbtn themeBtn" data-act="theme" title="الوضع المظلم / المضيء">🌙</button></div><span class="logoSlot"></span><h2 class="tTitle">الجولات الدعوية</h2><div class="tSub" style="color:var(--muted)">قسم الدعوة والإرشاد</div>
   <form id="loginForm"><div><label>اسم المستخدم</label><input id="lu" autocomplete="username" dir="ltr" required></div>
   <div><label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password" dir="ltr" required></div>
-  <div class="err" id="lerr"></div><button class="btn">دخول</button></form>
+  <div class="err" id="lerr"></div><button class="btn">دخول</button>
+  <button type="button" class="link" data-act="forgot" style="background:none;border:0;font-size:14px;justify-self:center">نسيت كلمة المرور؟</button></form>
   ${DEMO ? `<div class="note"><b>وضع تجريبي</b> (البيانات محفوظة على هذا الجهاز فقط)<br>المشرف: admin / admin123<br>داعية: ahmad / 123456</div>` : ''}</div>`;
   applyTitle(); syncTheme();
   $('#loginForm').onsubmit = async ev => {
@@ -643,6 +645,16 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT') return;
   const act = el.dataset.act, id = el.dataset.id;
   try {
+    if (act === 'forgot'){
+      const u = ($('#lu').value||'').trim().toLowerCase();
+      if (!u) return $('#lerr').textContent = 'اكتب اسم المستخدم أو بريدك أولاً، ثم اضغط «نسيت كلمة المرور؟»';
+      const email = u === ADMIN_USER ? ADMIN_EMAIL : (u.includes('@') ? u : '');
+      if (!email || email.endsWith('@'+DOMAIN)) { $('#lerr').textContent = ''; openModal(`<div class="toolbar"><h2>نسيت كلمة المرور؟</h2><button class="mini" data-act="close">إغلاق ✕</button></div><p>تواصل مع المشرف العام، وهو يرسل لك كلمة المرور على واتساب من صفحة «المناطق» أو «المشرفون».</p>`); return; }
+      if (DEMO) return toast('في الوضع التجريبي لا تُرسل رسائل');
+      try { await API.resetPassword(email); $('#lerr').textContent = ''; openModal(`<div class="toolbar"><h2>تم الإرسال ✔</h2><button class="mini" data-act="close">إغلاق ✕</button></div><p>أرسلنا رابط تغيير كلمة المرور إلى بريدك <b dir="ltr">${esc(email)}</b>. افتح الرسالة (وقد تجدها في «الرسائل غير المرغوب فيها»)، واكتب كلمة مرور جديدة، ثم ارجع وادخل بها.</p>`); }
+      catch(err){ $('#lerr').textContent = errMsg(err); }
+      return;
+    }
     if (act === 'help'){ openModal(helpHTML()); return; }
     if (act === 'theme'){ toggleTheme(); return; }
     if (act === 'preview'){ startPreview(id); return; }
