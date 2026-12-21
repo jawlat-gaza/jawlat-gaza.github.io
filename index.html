@@ -19,8 +19,13 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="شعار وزارة الأوقاف — الجولات الدعوية">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="apple-touch-icon" href="logo.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الجولات الدعوية">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -396,7 +401,8 @@ function helpHTML(){
     ${S.session&&S.session.owner?'<li><b>المشرفون:</b> تضيف «مشرف الجولات» بنفس صلاحياتك، وتوقفه متى شئت.</li>':''}
     <li><b>الإعدادات:</b> عدد الجولات المطلوبة شهرياً من كل منطقة (ومنه تُحسب النسب)، واسم المديرية، وأماكن الجولات، ونسخة احتياطية.</li>
     <li><b>معاينة صفحة مشرف:</b> تختار منطقة فترى صفحتها كما يراها مشرفها.</li>
-    <li><b>إرسال الرابط:</b> ترسل رابط الموقع على واتساب أو تنسخه.</li></ul>`;
+    <li><b>إرسال الرابط:</b> ترسل رابط الموقع على واتساب أو تنسخه.</li>
+    <li><b>تثبيت التطبيق:</b> شرح تثبيت الموقع على الجوال كتطبيق بأيقونة.</li></ul>`;
   const daee = `<h3>دورك: مشرف منطقة</h3><ul>
     <li>بعد كل جولة سجّلها من «تسجيل جولة»: اكتب العنوان والمكان والفئة المستهدفة.</li>
     <li>أسماء وعّاظ منطقتك تظهر كلها «حاضر»؛ غيّر من غاب إلى «غائب بدون عذر» أو «غائب بعذر».</li>
@@ -417,6 +423,7 @@ function showLogin(){
   <div><label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password" dir="ltr" required></div>
   <div class="err" id="lerr"></div><button class="btn">دخول</button>
   <button type="button" class="link" data-act="forgot" style="background:none;border:0;font-size:14px;justify-self:center">نسيت كلمة المرور؟</button></form>
+  <button type="button" class="btn ghost" data-act="install" style="margin-top:14px;width:100%">📲 ثبّت التطبيق على جوالك</button>
   ${DEMO ? `<div class="note"><b>وضع تجريبي</b> (البيانات محفوظة على هذا الجهاز فقط)<br>المشرف: admin / admin123<br>داعية: ahmad / 123456</div>` : ''}</div>`;
   applyTitle(); syncTheme();
   $('#loginForm').onsubmit = async ev => {
@@ -437,7 +444,7 @@ async function renderDaee(){
   const m = $('#main');
   const nowT = new Date().toTimeString().slice(0,5);
   S.marks = new Map((S.session.staff||[]).map(n=>[n,'p']));
-  m.innerHTML = `${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة مشرف منطقة <b>${esc(S.session.area||'')}</b> كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">القائمة</div><button class="on" data-act="goSec" data-id="secProg"><span class="ic">📊</span>نسبة الإنجاز</button><button data-act="goSec" data-id="secForm"><span class="ic">➕</span>تسجيل جولة</button><button data-act="goSec" data-id="secList"><span class="ic">📋</span>جولاتي</button><hr><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="toolbar"><h2>أهلاً، ${esc(S.session.name)}${S.session.area?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>
+  m.innerHTML = `${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة مشرف منطقة <b>${esc(S.session.area||'')}</b> كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">القائمة</div><button class="on" data-act="goSec" data-id="secProg"><span class="ic">📊</span>نسبة الإنجاز</button><button data-act="goSec" data-id="secForm"><span class="ic">➕</span>تسجيل جولة</button><button data-act="goSec" data-id="secList"><span class="ic">📋</span>جولاتي</button><hr><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="toolbar"><h2>أهلاً، ${esc(S.session.name)}${S.session.area?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>
   <section class="card" id="secProg" style="scroll-margin-top:90px"><h3>نسبة الإنجاز — <span id="mLbl"></span></h3><div id="dProg" class="loading">جارٍ التحميل…</div><div id="dDays"></div></section>
   <section class="card" id="secForm" style="scroll-margin-top:90px"><h3>➕ تسجيل جولة</h3><form id="addForm"><div class="row3">
     <div><label>اليوم والتاريخ — <b id="fDay" style="color:var(--honey-d)">${dayName(today())}</b></label><input type="date" id="fDate" value="${today()}" required></div>
@@ -512,7 +519,7 @@ async function renderAdmin(){
   const tabs = TABS.filter(t => t[0] !== 'admins' || S.session.owner);
   if (!tabs.some(t=>t[0]===S.tab)) S.tab = 'overview';
   const IC = {overview:'📊', log:'📋', daees:'📍', admins:'👤', settings:'⚙️'};
-  $('#main').innerHTML = `<div class="shell"><aside class="side"><div class="sh">لوحة التحكم</div>${tabs.map(([k,v])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-id="${k}"><span class="ic">${IC[k]}</span>${v}</button>`).join('')}<hr><button data-act="shareLink"><span class="ic">📤</span>إرسال الرابط</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div></div></div>`;
+  $('#main').innerHTML = `<div class="shell"><aside class="side"><div class="sh">لوحة التحكم</div>${tabs.map(([k,v])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-id="${k}"><span class="ic">${IC[k]}</span>${v}</button>`).join('')}<hr><button data-act="shareLink"><span class="ic">📤</span>إرسال الرابط</button><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div></div></div>`;
   try {
     S.types = tourTypes(); S.daees = await API.listDaees();
     const tl = $('#admTools'); if (tl) tl.outerHTML = `<div class="adm-tools"><select data-act="previewSel"><option value="">👁 معاينة صفحة مشرف منطقة…</option>${S.daees.filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</select></div>`;
@@ -671,6 +678,18 @@ document.addEventListener('click', async e => {
       catch(err){ $('#lerr').textContent = errMsg(err); }
       return;
     }
+    if (act === 'install'){
+      if (S.installEvt){ S.installEvt.prompt(); const r = await S.installEvt.userChoice.catch(()=>null); S.installEvt = null; if (r && r.outcome === 'accepted') toast('تم تثبيت التطبيق ✔'); return; }
+      const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      openModal(`<div class="toolbar"><h2>📲 تثبيت التطبيق على الجوال</h2><button class="mini" data-act="close">إغلاق ✕</button></div>
+      ${standalone ? '<p class="note" style="margin-top:0">✔ التطبيق مثبّت عندك وتستخدمه الآن.</p>' : ''}
+      <div class="help"><p>بعد التثبيت تظهر أيقونة «الجولات الدعوية» بشعار الوزارة على شاشة جوالك، وتفتح مثل أي تطبيق، بدون متصفح.</p>
+      <h3 ${ios?'style="color:var(--honey-d)"':''}>🍎 الآيفون</h3><ol style="margin:0;padding-inline-start:20px"><li>افتح الرابط في متصفح <b>Safari</b>.</li><li>اضغط زر المشاركة <b>⬆️</b> في أسفل الشاشة.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>اضغط <b>«إضافة»</b>.</li></ol>
+      <h3 ${!ios?'style="color:var(--honey-d)"':''}>🤖 الأندرويد</h3><ol style="margin:0;padding-inline-start:20px"><li>افتح الرابط في متصفح <b>Chrome</b>.</li><li>اضغط النقاط الثلاث <b>⋮</b> في أعلى الشاشة.</li><li>اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</li><li>اضغط <b>«تثبيت»</b>.</li></ol>
+      <p style="color:var(--muted);font-size:13px;margin-top:12px">تسجيل الدخول يبقى محفوظاً داخل التطبيق، فلا تحتاج كتابة كلمة المرور كل مرة.</p></div>`);
+      return;
+    }
     if (act === 'help'){ openModal(helpHTML()); return; }
     if (act === 'theme'){ toggleTheme(); return; }
     if (act === 'preview'){ startPreview(id); return; }
@@ -811,6 +830,9 @@ document.addEventListener('click', async e => {
 /* ============ التشغيل ============ */
 document.getElementById('rcss').textContent = REPORT_CSS + `.att{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--inp)}.att .tg{display:flex;gap:6px}.att .nm2{font-weight:500}.att .nm2 small{color:var(--muted);margin-inline-end:6px;font-family:Alexandria}.att .tg button{border:1px solid var(--line);background:var(--card);color:var(--brown);border-radius:9px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px}.att .tg button.on.p{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}.att .tg button.on.u{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600}.att .tg button.on.x{background:var(--honey);border-color:var(--honey);color:#fff;font-weight:600}.cnt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.cnt span{background:var(--soft);border-radius:99px;padding:2px 12px;font-size:13px}`;
 syncTheme();
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; });
+window.addEventListener('appinstalled', () => { S.installEvt = null; });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async function boot(){
   $('#yr').textContent = new Date().getFullYear();
   try { await API.init(); } catch(e){ $('#main').innerHTML = '<p class="empty">تعذّر الاتصال، تحقق من الإنترنت ثم حدّث الصفحة</p>'; return; }
