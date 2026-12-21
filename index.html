@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الجولات الدعوية — قسم الدعوة والإرشاد</title>
+<meta name="theme-color" content="#C98A1E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700;800&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FBF6EC;--card:#fff;--inp:#fffdf8;--track:#F3E7CF;--hover:#FFFBF2;--line:#EBDDC2;--honey:#C98A1E;--honey-d:#9A6414;--honey-l:#E9B949;--brown:#4A3117;--muted:#8A7356;--soft:#FFF4DC;--ok:#3E8E5A;--bad:#C2503D;--okbg:#F4FBF6}
+:root[data-theme=dark]{--bg:#1B1510;--card:#261D16;--inp:#2E241B;--track:#3B2E22;--hover:#2F241A;--line:#43352A;--honey:#D99A2B;--honey-d:#F0BE5E;--honey-l:#E9B949;--brown:#F2E6D4;--muted:#BBA488;--soft:#352819;--ok:#6CC08A;--bad:#E57A66;--okbg:#1F2A20;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--brown);font-family:'Readex Pro',Tahoma,sans-serif;font-size:15px;line-height:1.7;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3,.brand b{font-family:'Alexandria','Readex Pro',sans-serif;margin:0}
+h2{font-size:20px}h3{font-size:17px;margin-bottom:12px}
+button,input,select,textarea{font-family:inherit;font-size:15px}
+.hidden{display:none!important}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.hwrap{max-width:1150px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.brand b{font-size:18px;display:block;color:var(--honey-d)}
+.brand small{color:var(--muted);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo{width:54px;height:54px;border-radius:50%;object-fit:contain;flex:none}
+.logo-fb{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--honey-l),var(--honey));color:#fff;display:grid;place-items:center;font-family:Alexandria;font-size:20px;flex:none}
+.who{display:flex;align-items:center;gap:8px;font-size:14px}
+.chip{background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;color:var(--honey-d)}
+main{max-width:1150px;width:100%;margin:auto;padding:18px 16px 30px;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px rgba(154,100,20,.05)}
+.btn{background:var(--honey);color:#fff;border:0;border-radius:10px;padding:9px 18px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--honey-d)}
+.btn.ghost{background:var(--card);color:var(--honey-d);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--soft)}
+.mini{border:1px solid var(--line);background:var(--card);color:var(--brown);border-radius:8px;padding:3px 10px;cursor:pointer;font-size:13px;margin:2px}
+.mini:hover{background:var(--soft)}
+.mini.danger{color:var(--bad)}.mini.wa{color:#1f8f4e}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--inp);color:var(--brown)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--honey-l);border-color:var(--honey)}
+label{font-size:13px;color:var(--muted);display:block}
+.grid-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+.grid-form .full{grid-column:1/-1}
+.row3,.row2{display:grid;gap:12px;align-items:end}.row3{grid-template-columns:1fr 1fr 2fr}.row2{grid-template-columns:1fr 1fr;margin-top:12px}
+@media(max-width:600px){.row3{grid-template-columns:1fr 1fr}.row3>div:last-child{grid-column:1/-1}}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.toolbar input[type=month]{width:auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 16px;cursor:pointer;color:var(--brown)}
+.tab.on{background:var(--honey);color:#fff;border-color:var(--honey)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{font-family:Alexandria;font-size:26px;color:var(--honey-d);display:block}
+.stat span{color:var(--muted);font-size:13px}
+.prog-wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.ring{--p:0;width:140px;height:140px;border-radius:50%;flex:none;display:grid;place-items:center;text-align:center;background:radial-gradient(closest-side,var(--card) 76%,transparent 77%),conic-gradient(var(--honey) calc(var(--p)*1%),var(--track) 0)}
+.ring b{font-family:Alexandria;font-size:30px;color:var(--honey-d);display:block;line-height:1}
+.ring small{font-size:12px;color:var(--muted)}
+.prog-cards{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;min-width:240px}
+.pc{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--inp)}
+.pc-h{display:flex;justify-content:space-between;font-weight:500}
+.pc-h b{color:var(--honey-d);font-family:Alexandria}
+.pc small{color:var(--muted)}
+.pc.done{border-color:#BFDCC8;background:var(--okbg)}.pc.done .pc-h b{color:var(--ok)}
+.bar{height:9px;background:var(--track);border-radius:99px;overflow:hidden;margin:6px 0 2px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--honey-l),var(--honey));border-radius:99px}
+.pc.done .bar>i,.bar.ok>i{background:linear-gradient(90deg,#7BC496,var(--ok))}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--soft);color:var(--honey-d);font-weight:500;text-align:right;padding:9px 10px;white-space:nowrap}
+td{border-top:1px solid var(--line);padding:8px 10px;vertical-align:middle}
+tr:hover td{background:var(--hover)}
+td small{color:var(--muted)}
+.p-hi{color:var(--ok);font-weight:600}.p-mid{color:var(--honey-d);font-weight:600}.p-lo{color:var(--bad);font-weight:600}
+.link{color:var(--honey-d);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.empty{color:var(--muted);text-align:center;padding:16px}
+.off{opacity:.55}
+.login{max-width:400px;margin:40px auto;text-align:center}
+.login .logo,.login .logo-fb{width:130px;height:130px;margin:0 auto 10px;font-size:34px}
+.login form{text-align:right;display:grid;gap:12px;margin-top:16px}
+.note{background:var(--soft);border:1px dashed var(--honey-l);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--honey-d);margin-top:14px;text-align:right}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+.modal{position:fixed;inset:0;background:rgba(74,49,23,.35);display:grid;place-items:center;z-index:50;padding:16px}
+.modal .box{background:var(--card);border-radius:16px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px}
+/*report*/
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--brown);color:#fff;padding:10px 20px;border-radius:10px;z-index:60;font-size:14px}
+#toast.bad{background:var(--bad)}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:16px;border-top:1px solid var(--line);background:var(--card)}
+footer b{color:var(--honey-d);font-weight:500}
+.loading{color:var(--muted);text-align:center;padding:30px}
+.hbtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--brown);cursor:pointer;font-size:15px;display:grid;place-items:center;flex:none}.hbtn:hover{background:var(--soft)}
+.login-tools{display:flex;gap:6px;justify-content:flex-end;margin:-6px -6px 0 0}
+.pv{background:var(--soft);border:1px dashed var(--honey);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.adm-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-6px 0 16px}.adm-tools select{width:auto;min-width:200px}
+.help h3{margin:14px 0 6px}.help ul{margin:0;padding-inline-start:20px}.help li{margin-bottom:4px}
+@media(max-width:600px){.who .nm{display:none}.brand small{display:none}.ring{margin:auto}.brand b{font-size:16px}}
+</style>
+<style id="rcss"></style>
+</head>
+<body>
+<header id="hdr" class="hidden">
+  <div class="hwrap">
+    <div class="brand"><span class="logoSlot"></span><div><b class="tTitle">الجولات الدعوية</b><small class="tSub">قسم الدعوة والإرشاد</small></div></div>
+    <div class="who"><span class="nm" id="whoName"></span><span class="chip" id="whoRole"></span><button class="hbtn" data-act="help" title="مساعدة">؟</button><button class="hbtn themeBtn" data-act="theme" title="الوضع المظلم / المضيء">🌙</button><button class="mini" data-act="logout">خروج</button></div>
+  </div>
+</header>
+<main id="main"><div class="loading">جارٍ التحميل…</div></main>
+<footer>جميع الحقوق محفوظة © <span id="yr"></span> — <span class="tDept">قسم الدعوة والإرشاد</span><br>إعداد <b>أ. أنس حسام عكيلة</b></footer>
+<div id="modal" class="modal hidden"><div class="box" id="modalBody"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+/* ================= الإعداد =================
+   ضع هنا بيانات مشروع Firebase (من: إعدادات المشروع ← تطبيقاتك ← تطبيق ويب).
+   إذا بقيت فارغة يعمل الموقع في «الوضع التجريبي» على هذا الجهاز فقط. */
+const firebaseConfig = {
+  apiKey: "AIzaSyBjqu4fwWywRRO8xo1SPqZNzSOmtR6QNs8",
+  authDomain: "dawah-50456.firebaseapp.com",
+  projectId: "dawah-50456",
+  storageBucket: "dawah-50456.firebasestorage.app",
+  messagingSenderId: "1060466451945",
+  appId: "1:1060466451945:web:9253484e119a678e759778"
+};
+const DOMAIN = 'dawah-tours.app';   // نطاق وهمي لأسماء المستخدمين (لا تغيّره بعد البدء)
+const ADMIN_USER = 'admin';         // اسم مستخدم المشرف العام
+const ADMIN_EMAIL = 'anas.akeela2017@gmail.com'; // بريد حساب المشرف في Firebase
+/* =========================================== */
+
+const DEMO = !firebaseConfig.apiKey;
+/* بيانات التطبيق القديم: المناطق ومشرفوها ووعّاظها، وأماكن الجولات */
+const OLD_ZONES = [{"zone": "التفاح", "name": "أحمد حامد أحمد زماره", "username": "tuffah", "staff": ["أحمد حامد أحمد زماره", "أحمد ماهر محمد غزال عجور", "حمزه بشير روبين زينو", "عصام زهدي حسني جنينه", "عماد مصباح نصر الدايه", "عمر أحمد دياب شويدح", "عمر عامر محمد هاشم حماده", "محمد خليل عيد حمادة", "محمود رضوان محمد عرفه", "محمود محمد سالم الزماره", "محمد فاروق أحمد اجهير"]}, {"zone": "الدرج", "name": "جلال عادل جلال ابو صايمه", "username": "daraj", "staff": ["أحمد عاطف براوي مرشود", "جلال عادل جلال ابو صايمه", "جلال عمر رباح قويدر", "زكريا غسان محمد ابو كميل", "سائد محمد عيسى كحيل", "شادي منير رجب أبو شعبان", "شعبان ناهض شعبان صبيح", "ضياء عمر منصور عياد", "طارق محمد فايق أبو شعبان", "عبد الكريم محمود فايق أبو شعبان", "محمد احسان عادل أهل", "محمد جلال أحمد ابو القمبز", "محمد سليم صادق حلس", "محمد نبيل عطيه زقوت", "محمد يحيى محمد ابو نعمه", "محمود عماد يوسف بكير", "نبيل اكرم حسن برزق", "يحيى وليد فخري جنينه", "خالد محمد اسماعيل عياد"]}, {"zone": "الرمال", "name": "يحيى نبيه عطا النونو", "username": "rimal", "staff": ["حسام توفيق محمد النفار", "رمزي أحمد ابراهيم ابو جزر", "زياد جمعه سالم حجاج", "صالح محمد علي صالح اشتيوي", "عبد الله عطيه محمد جودة", "عثمان مسامح عبد القادر ابو مسامح", "عمر بلال محمد الرملاوي", "فراج محمد اسحاق حسين عابد", "محسن محمد محمد قويدر", "محمد اسماعيل ابراهيم العتال", "محمد رياض شكري العجل", "محمد معمر عبد المعطي الشرفا", "محمد وائل يحيى مهاني", "محمود سعيد محمد الحلاق", "محمود عوض رزق الشافعي", "مصطفى شعبان رضوان مشتهى", "مهند ماجد ضمر الافرنجي", "يحيى زكريا أحمد مقاط", "يحيى نبيه عطا النونو"]}, {"zone": "الزيتون", "name": "مجدي ادريس سلمان الدحدوح", "username": "zaytoun", "staff": ["تيسير حسن حمدان ملكه", "حسام هشام عبد المجيد بدوان", "حمزة بلال محمد الرملاوي", "سامح فتحي سلامه دلول", "عبد الكريم فريد عبد الدهشان", "عبدالله جلال عبد حنونه", "عبدالله خالد فلاح دلول", "علي ابراهيم كمال بدرية", "مجدي ادريس سلمان الدحدوح", "محمد عاشور صبحي بدوي", "محمود فضل محمود عياد", "نعيم ثابت صلاح بدوي", "وائل توفيق سالم ابو زور"]}, {"zone": "الشاطئ الجنوبي", "name": "هاني نافذ حسن ابوهاني", "username": "shatie-south", "staff": ["اياد عبدالله عوض الفار", "أحمد جهاد خليل كلاب", "مصطفى عبد الكريم أحمد قنيطه", "هاني نافذ حسن ابوهاني"]}, {"zone": "الشاطئ الشمالي والنصر", "name": "مختار انور مختار سلامه", "username": "shatie-north", "staff": ["ادهم ناهض جميل النمنم", "اسامه محمد ابراهيم الناجي", "اسلام ديب بكر قنيطه", "عبد الرحيم أحمد حسين عابد", "عبدالله مروان يوسف خضرة", "عمر أحمد محمد عقيلان", "عمر فرج رضوان عماره", "محمد علي ماهر فرحات السرحي", "مختار انور مختار سلامه", "نافذ حسين حسن البواب", "ياسر محمد العبد الشيخ عمر"]}, {"zone": "الشيخ رضوان", "name": "بشير كاظم بشير شنشير", "username": "sheikh-radwan", "staff": ["بشير كاظم بشير شنشير", "رفعت عصمت محمود حسنين", "محمد يوسف محمود صيام"]}, {"zone": "الصبرة", "name": "حسين سيد أحمد رالي", "username": "sabra", "staff": ["اشرف زهدي حسني جنينه", "أحمد حيدر محمد قلجه", "أحمد عاطف جمال مشتهى", "أحمد فلاح أحمد عميره", "حسين سيد أحمد رالي", "راغد لبيب انيس مكي", "رائد صالح محفوظ اخزيق", "زكريا ابراهيم زهدي الشوبكي", "محمد شحته أحمد البراوي", "محمد محمد عقيل شعبان لولو", "محمود محمد صالح أبو شعبان", "محمود ناصر محمود الصفدي"]}, {"zone": "تل الهوا", "name": "محمد مازن حسن الشاعر", "username": "tal-alhawa", "staff": ["أكرم ماجد خليل صليح", "حسام سامي عبد القادر السمنه", "رامي طلال محمد الجاروشه", "سامح سمير نمر المشهراوي", "محمد رمضان حامد شملخ", "محمد رمضان محمود الحلو", "محمد مازن حسن الشاعر", "محمد يوسف عيسى شملخ", "مؤمن محمد توفيق الدالي"]}];
+const DEFAULT_PLACES = ["سوق", "مخيم", "مركز إيواء", "نقطة تعليمية", "مستشفى أو نقطة طبية", "شاطئ البحر", "ديوان عائلة", "نادي رياضي", "مكان عام", "بيت عزاء"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const thisMonth = () => today().slice(0,7);
+const pct = (d,t) => t > 0 ? Math.round(d / t * 100) : 0;
+const cap = p => Math.min(100, p);
+const pCls = p => p >= 100 ? 'p-hi' : p >= 50 ? 'p-mid' : 'p-lo';
+const uid36 = () => 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const monthName = m => { const [y,mo] = (m||'').split('-'); return (MONTHS[+mo-1]||'') + ' ' + (y||''); };
+const genPass = () => String(Math.floor(100000 + Math.random()*900000));
+
+function toast(msg, bad){ const t=$('#toast'); t.textContent=msg; t.className=bad?'bad':''; clearTimeout(t._h); t._h=setTimeout(()=>t.className='hidden',2800); }
+function openModal(html){ $('#modalBody').innerHTML = html; $('#modal').classList.remove('hidden'); }
+function closeModal(){ $('#modal').classList.add('hidden'); }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+function errMsg(e){
+  const c = (e && (e.code || e.message)) || '';
+  if (/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)) return 'اسم المستخدم أو كلمة المرور غير صحيحة';
+  if (c === 'disabled') return 'هذا الحساب موقوف، راجع المشرف';
+  if (c === 'nouser') return 'الحساب غير مسجّل في النظام، راجع المشرف';
+  if (/email-already-in-use|taken/.test(c)) return 'اسم المستخدم مستخدم من قبل، اختر اسماً آخر';
+  if (/weak-password/.test(c)) return 'كلمة المرور قصيرة (6 أحرف على الأقل)';
+  if (/permission/.test(c)) return 'لا تملك صلاحية لهذا الإجراء';
+  if (/network/.test(c)) return 'تحقق من اتصال الإنترنت';
+  if (/too-many/.test(c)) return 'محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة';
+  return 'حدث خطأ: ' + c;
+}
+
+/* ============ طبقة البيانات: Firebase ============ */
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
+const FB = {
+  async init(){
+    const v='https://www.gstatic.com/firebasejs/10.12.2/';
+    await loadScript(v+'firebase-app-compat.js');
+    await loadScript(v+'firebase-auth-compat.js');
+    await loadScript(v+'firebase-firestore-compat.js');
+    firebase.initializeApp(firebaseConfig);
+    this.auth = firebase.auth(); this.db = firebase.firestore();
+  },
+  email(u){ u = u.trim().toLowerCase(); if (u === ADMIN_USER) return ADMIN_EMAIL; return u.includes('@') ? u : u + '@' + DOMAIN; },
+  async session(user){
+    if ((user.email||'').toLowerCase() === ADMIN_EMAIL) return { uid:user.uid, role:'admin', owner:true, name:'المشرف العام' };
+    const a = await this.db.collection('admins').doc(user.uid).get();
+    if (a.exists){ const x = a.data(); if (x.active === false){ await this.auth.signOut(); throw new Error('disabled'); } return { uid:user.uid, role:'admin', ...x }; }
+    const d = await this.db.collection('users').doc(user.uid).get();
+    if (!d.exists){ await this.auth.signOut(); throw new Error('nouser'); }
+    const p = d.data();
+    if (p.active === false){ await this.auth.signOut(); throw new Error('disabled'); }
+    return { uid:user.uid, role:'daee', ...p };
+  },
+  async signIn(u,p){ const c = await this.auth.signInWithEmailAndPassword(this.email(u), p); return this.session(c.user); },
+  restore(){ return new Promise(res => { const un = this.auth.onAuthStateChanged(async u => { un(); if (!u) return res(null); try { res(await this.session(u)); } catch(e){ res(null); } }); }); },
+  signOut(){ return this.auth.signOut(); },
+  async getSettings(){ const d = await this.db.collection('settings').doc('main').get(); return d.exists ? d.data() : {}; },
+  saveSettings(s){ return this.db.collection('settings').doc('main').set(s, {merge:true}); },
+  async listTypes(){ const q = await this.db.collection('types').get(); return q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0)); },
+  async saveType(t){ const {id,...data} = t; if (id) await this.db.collection('types').doc(id).set(data,{merge:true}); else await this.db.collection('types').add(data); },
+  deleteType(id){ return this.db.collection('types').doc(id).delete(); },
+  async listAdmins(){ const q = await this.db.collection('admins').get(); return q.docs.map(d=>({uid:d.id,...d.data()})); },
+  async newAuthUser(username,password){
+    if (!this.sec) this.sec = firebase.initializeApp(firebaseConfig, 'secondary');
+    const c = await this.sec.auth().createUserWithEmailAndPassword(this.email(username), password);
+    const uid = c.user.uid; await this.sec.auth().signOut(); return uid;
+  },
+  async createAdmin({name,username,password,phone}){
+    const uid = await this.newAuthUser(username,password);
+    await this.db.collection('admins').doc(uid).set({name,username,phone,active:true,createdAt:Date.now()});
+    await this.db.collection('creds').doc(uid).set({username,password});
+  },
+  updateAdmin(uid,data){ return this.db.collection('admins').doc(uid).set(data,{merge:true}); },
+  async listDaees(){ const q = await this.db.collection('users').get(); return q.docs.map(d=>({uid:d.id,...d.data()})); },
+  async createDaee({name,username,password,phone,area,staff}){
+    const uid = await this.newAuthUser(username,password);
+    await this.db.collection('users').doc(uid).set({name,username,phone,area,staff:staff||[],active:true,createdAt:Date.now()});
+    await this.db.collection('creds').doc(uid).set({username,password});
+  },
+  updateDaee(uid,data){ return this.db.collection('users').doc(uid).set(data,{merge:true}); },
+  async getCreds(){ const q = await this.db.collection('creds').get(); const m={}; q.docs.forEach(d=>m[d.id]=d.data()); return m; },
+  async entriesForUser(uid){ const q = await this.db.collection('entries').where('uid','==',uid).get(); return q.docs.map(d=>({id:d.id,...d.data()})); },
+  async entriesForMonth(m){ const q = await this.db.collection('entries').where('month','==',m).get(); return q.docs.map(d=>({id:d.id,...d.data()})); },
+  async allEntries(){ const q = await this.db.collection('entries').get(); return q.docs.map(d=>({id:d.id,...d.data()})); },
+  addEntry(e){ return this.db.collection('entries').add(e); },
+  newPhotoId(){ return this.db.collection('photos').doc().id; },
+  savePhoto(id, d){ return this.db.collection('photos').doc(id).set(d); },
+  async getPhoto(id){ const d = await this.db.collection('photos').doc(id).get(); return d.exists ? d.data().data : null; },
+  deletePhoto(id){ return this.db.collection('photos').doc(id).delete(); },
+  deleteEntry(id){ return this.db.collection('entries').doc(id).delete(); }
+};
+
+/* ============ طبقة البيانات: الوضع التجريبي ============ */
+const Demo = {
+  key:'dawah_demo_v1', mem:null, cur:null,
+  seed(){
+    const m = thisMonth(), n='أحمد محمد (تجريبي)';
+    return { settings:{},
+      admins:[],
+      users:[{uid:'u1',username:'ahmad',password:'123456',name:n,phone:'0590000000',area:'منطقة تجريبية',staff:['واعظ أول','واعظ ثانٍ','واعظ ثالث'],active:true}],
+      types:[{id:'t1',name:'درس في المسجد',unit:'درس',target:8,order:1},{id:'t2',name:'جولة دعوية',unit:'جولة',target:4,order:2},{id:'t3',name:'زيارة دعوية',unit:'زيارة',target:6,order:3},{id:'t4',name:'خطبة جمعة',unit:'خطبة',target:4,order:4}],
+      entries:[{id:'e1',uid:'u1',name:n,typeId:'t1',typeName:'درس في المسجد',date:m+'-03',month:m,count:3,place:'مسجد الهدى',notes:'',createdAt:1},
+               {id:'e2',uid:'u1',name:n,typeId:'t2',typeName:'جولة دعوية',date:m+'-07',month:m,count:2,place:'حي النصر',notes:'',createdAt:2},
+               {id:'e3',uid:'u1',name:n,typeId:'t3',typeName:'زيارة دعوية',date:m+'-10',month:m,count:6,place:'',notes:'زيارة مرضى',createdAt:3}] };
+  },
+  load(){ if (this.mem) return this.mem; let d=null; try { d = JSON.parse(localStorage.getItem(this.key)); } catch(e){} this.mem = d || this.seed(); return this.mem; },
+  save(){ try { localStorage.setItem(this.key, JSON.stringify(this.mem)); } catch(e){} },
+  async init(){},
+  _s(s){ this.cur = s; try { sessionStorage.setItem('dawah_demo_s', JSON.stringify(s)); } catch(e){} return s; },
+  async signIn(u,p){
+    u = u.trim().toLowerCase();
+    if (u === ADMIN_USER && p === 'admin123') return this._s({uid:'admin',role:'admin',owner:true,name:'المشرف العام'});
+    const ad = (this.load().admins||[]).find(x=>x.username===u && x.password===p);
+    if (ad){ if (ad.active === false) throw new Error('disabled'); const {password, ...r} = ad; return this._s({...r, role:'admin'}); }
+    const x = this.load().users.find(x=>x.username===u && x.password===p);
+    if (!x) throw {code:'auth/invalid-credential'};
+    if (x.active === false) throw new Error('disabled');
+    const {password, ...rest} = x; return this._s({...rest, role:'daee'});
+  },
+  async restore(){ try { return JSON.parse(sessionStorage.getItem('dawah_demo_s')); } catch(e){ return this.cur; } },
+  async signOut(){ this.cur=null; try { sessionStorage.removeItem('dawah_demo_s'); } catch(e){} },
+  async getSettings(){ return {...this.load().settings}; },
+  async saveSettings(s){ Object.assign(this.load().settings, s); this.save(); },
+  async listTypes(){ return this.load().types.map(t=>({...t})).sort((a,b)=>(a.order||0)-(b.order||0)); },
+  async saveType(t){ const d=this.load(); if (t.id){ Object.assign(d.types.find(x=>x.id===t.id)||{}, t); } else d.types.push({...t,id:uid36()}); this.save(); },
+  async deleteType(id){ const d=this.load(); d.types = d.types.filter(x=>x.id!==id); this.save(); },
+  async listAdmins(){ return (this.load().admins||[]).map(({password,...r})=>({...r})); },
+  async createAdmin(o){ const d=this.load(); d.admins=d.admins||[]; if (o.username===ADMIN_USER || d.users.some(x=>x.username===o.username) || d.admins.some(x=>x.username===o.username)) throw {code:'taken'}; d.admins.push({...o,uid:uid36(),active:true,createdAt:Date.now()}); this.save(); },
+  async updateAdmin(uid,data){ Object.assign((this.load().admins||[]).find(x=>x.uid===uid)||{}, data); this.save(); },
+  async listDaees(){ return this.load().users.map(({password,...r})=>({...r})); },
+  async createDaee(o){ const d=this.load(); if (o.username===ADMIN_USER || d.users.some(x=>x.username===o.username)) throw {code:'taken'}; d.users.push({...o,uid:uid36(),active:true,createdAt:Date.now()}); this.save(); },
+  async updateDaee(uid,data){ Object.assign(this.load().users.find(x=>x.uid===uid)||{}, data); this.save(); },
+  async getCreds(){ const m={}; [...this.load().users, ...(this.load().admins||[])].forEach(x=>m[x.uid]={username:x.username,password:x.password}); return m; },
+  async entriesForUser(uid){ return this.load().entries.filter(e=>e.uid===uid).map(e=>({...e})); },
+  async entriesForMonth(m){ return this.load().entries.filter(e=>e.month===m).map(e=>({...e})); },
+  async allEntries(){ return this.load().entries.map(e=>({...e})); },
+  async addEntry(e){ this.load().entries.push({...e,id:uid36()}); this.save(); },
+  newPhotoId(){ return uid36(); },
+  async savePhoto(id, d){ const x=this.load(); x.photos=x.photos||{}; x.photos[id]=d; this.save(); },
+  async getPhoto(id){ const p=(this.load().photos||{})[id]; return p ? p.data : null; },
+  async deletePhoto(id){ const x=this.load(); if (x.photos) delete x.photos[id]; this.save(); },
+  async deleteEntry(id){ const d=this.load(); d.entries = d.entries.filter(x=>x.id!==id); this.save(); }
+};
+
+const API = DEMO ? Demo : FB;
+const S = { session:null, settings:{}, types:[], month:thisMonth(), tab:'overview', daees:[], entries:[], filterD:'', filterT:'' };
+
+/* ============ عناصر مشتركة ============ */
+function logoHTML(){ const src = /^data:image\/(png|jpeg|webp);base64,/.test(S.settings.logo||'') ? S.settings.logo : 'logo.png'; return `<img class="logo" src="${src}" alt="الشعار" onerror="this.outerHTML='<span class=&quot;logo-fb&quot;>د</span>'">`; }
+function applyTitle(){
+  const st = S.settings, title = st.title || 'الجولات الدعوية', dept = st.dept || 'قسم الدعوة والإرشاد';
+  const sub = dept + (st.directorate ? ' — ' + st.directorate : '');
+  document.title = title + ' — ' + dept;
+  document.querySelectorAll('.tTitle').forEach(x=>x.textContent=title);
+  document.querySelectorAll('.tSub').forEach(x=>x.textContent=sub);
+  document.querySelectorAll('.tDept').forEach(x=>x.textContent=dept);
+  document.querySelectorAll('.logoSlot').forEach(x=>x.innerHTML=logoHTML());
+}
+function tourTypes(){ return [{id:'tour', name:'الجولات الدعوية', unit:'جولة', target:+(S.settings.target)||4}]; }
+function typeName(e){ return 'جولة دعوية'; }
+function progressFor(entries, types){
+  const sums = {tour:0}; entries.forEach(e => sums.tour += (+e.count||1));
+  const rows = types.map(t => { const done = sums[t.id]||0; return {t, done, p:pct(done, +t.target||0)}; });
+  const wt = rows.filter(r => +r.t.target > 0);
+  const overall = wt.length ? Math.round(wt.reduce((a,r)=>a+cap(r.p),0) / wt.length) : 0;
+  return {rows, overall};
+}
+function progHTML(pr){
+  if (!pr.rows.length) return '<p class="empty">—</p>';
+  return `<div class="prog-wrap"><div class="ring" style="--p:${pr.overall}"><div><b>${pr.overall}%</b><small>الإنجاز العام</small></div></div>
+  <div class="prog-cards">${pr.rows.map(r=>`<div class="pc ${r.p>=100?'done':''}"><div class="pc-h"><span>${esc(r.t.name)}</span><b>${r.p}%</b></div>
+  <div class="bar"><i style="width:${cap(r.p)}%"></i></div><small>${r.done} من ${+r.t.target||0} ${esc(r.t.unit||'')}</small></div>`).join('')}</div></div>`;
+}
+const att = e => { const p=(e.present||[]).length, t=p+(e.absentU||[]).length+(e.absentE||[]).length; return t ? `${p} من ${t}` : '—'; };
+function entriesTable(list, o={}){
+  if (!list.length) return '<p class="empty">لا توجد جولات مسجّلة في هذا الشهر</p>';
+  list = [...list].sort((a,b)=>(b.date||'').localeCompare(a.date||'') || (b.createdAt||0)-(a.createdAt||0));
+  S._shown = list;
+  return `<div class="tw"><table><thead><tr><th>التاريخ</th>${o.name?'<th>المنطقة</th>':''}<th>عنوان الجولة</th><th>المكان</th><th>الحضور</th><th></th></tr></thead><tbody>
+  ${list.map(e=>`<tr><td>${esc(e.date)}<br><small dir="ltr">${esc(e.time||'')}</small></td>${o.name?`<td>${esc(e.area||'')}<br><small>${esc(e.name)}</small></td>`:''}<td>${esc(e.title||e.notes||'')}</td><td>${esc(e.placeType||'')}${e.place?`<br><small>${esc(e.place)}</small>`:''}</td><td>${att(e)}${(e.photoIds||[]).length?`<br><small>📷 ${e.photoIds.length}</small>`:''}</td>
+  <td style="white-space:nowrap"><button class="mini" data-act="viewEntry" data-id="${e.id}">عرض</button>${o.del?`<button class="mini danger" data-act="delEntry" data-id="${e.id}">حذف</button>`:''}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function compressImg(file){
+  return new Promise((ok,no)=>{ const u = URL.createObjectURL(file), i = new Image();
+    i.onload = () => { try { const k = Math.min(1, 1600/Math.max(i.width,i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width*k); c.height = Math.round(i.height*k);
+      c.getContext('2d').drawImage(i,0,0,c.width,c.height); let q = 0.8, d = c.toDataURL('image/jpeg',q); while (d.length > 700000 && q > 0.45){ q -= 0.1; d = c.toDataURL('image/jpeg',q); } ok(d); } catch(e){ no(e); } finally { URL.revokeObjectURL(u); } };
+    i.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); }; i.src = u; });
+}
+async function loadPhotos(e){ const ids = e.photoIds||[]; const out = await Promise.all(ids.map(id=>API.getPhoto(id).catch(()=>null))); return out.filter(x=>/^data:image\/(jpeg|png|webp);base64,/.test(x||'')); }
+const photosHTML = ph => ph && ph.length ? `<h3 style="margin:12px 0 6px">صور الجولة (${ph.length})</h3><div class="rph">${ph.map((p,i)=>`<figure style="margin:0;width:calc(33.3% - 6px);min-width:140px"><img src="${p}" alt="صورة ${i+1}" data-act="zoomImg" style="width:100%"><a class="dl" href="${p}" download="صورة-جولة-${i+1}.jpg">⬇ تنزيل</a></figure>`).join('')}</div>` : '';
+function reportHTML(e, ph){
+  const box = (t,arr,c) => `<div class="rb ${c}"><b>${t} (${(arr||[]).length})</b>${(arr||[]).length?`<ul>${arr.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p>لا أسماء</p>'}</div>`;
+  const st = S.settings;
+  return `<div class="report"><div class="rh"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b><div>${esc(st.dept||'قسم الدعوة والإرشاد')}</div><div class="rl">تقرير جولة دعوية</div><h2>${esc(e.title||'جولة دعوية')}</h2></div>
+  <table class="rt">  <tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)}</td><th>الوقت</th><td dir="ltr">${esc(e.time||'')}</td></tr>
+  <tr><th>المنطقة</th><td>${esc(e.area||'')}</td><th>المشرف</th><td>${esc(e.name)}</td></tr>
+  <tr><th>المكان</th><td>${esc(e.placeType||'')} ${e.place?'— '+esc(e.place):''}</td><th>الفئة المستهدفة</th><td>${esc(e.category||'')}</td></tr></table>
+  <div class="rbs">${box('حاضر',e.present,'p')}${box('غائب بدون عذر',e.absentU,'u')}${box('غائب بعذر',e.absentE,'x')}</div>
+  <h3 style="margin:12px 0 4px">الملاحظات</h3><p style="white-space:pre-wrap;margin:0">${esc(e.notes||'لا توجد ملاحظات.')}</p>${ph===undefined && (e.photoIds||[]).length ? `<div class="rph-load" id="ph-${e.id}">جارٍ تحميل الصور…</div>` : photosHTML(ph)}</div>`;
+}
+async function printEntries(list){
+  const w = window.open('', '_blank'); if (!w) return toast('اسمح بالنوافذ المنبثقة للطباعة', 1);
+  w.document.write('<p style="font-family:Tahoma;text-align:center;margin-top:40px" dir="rtl">جارٍ تجهيز التقرير…</p>');
+  const phs = await Promise.all(list.map(e=>loadPhotos(e)));
+  w.document.open();
+  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير جولة دعوية</title><style>${REPORT_CSS} body{font-family:Tahoma,Arial,sans-serif;margin:20px} .report+.report{page-break-before:always} @media print{button{display:none}}</style></head><body><button onclick="print()" style="padding:10px 18px;margin-bottom:12px">طباعة / حفظ PDF</button>${list.map((e,i)=>reportHTML(e,phs[i])).join('')}</body></html>`);
+  w.document.close();
+}
+const BK_CSS = `body{font-family:Tahoma,Arial,sans-serif;color:#4A3117;direction:rtl;font-size:12pt}h1{text-align:center;font-size:18pt;margin:4px 0}h2{font-size:14pt;color:#9A6414;border-bottom:2px solid #C98A1E;padding-bottom:3px;margin-top:22px}h3{font-size:12pt;margin:14px 0 4px}.c{text-align:center;color:#8A7356}table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #D9C7A5;padding:4px 6px;text-align:right;vertical-align:top;font-size:10.5pt}th{background:#FFF4DC}.tour{page-break-inside:avoid;margin-bottom:12px}`;
+function backupHTML(daees, entries){
+  const st = S.settings, zs = [...daees].sort((a,b)=>(a.area||'').localeCompare(b.area||'','ar'));
+  const es = [...entries].sort((a,b)=>(a.date||'').localeCompare(b.date||'') || (a.createdAt||0)-(b.createdAt||0));
+  const cnt = uid => es.filter(e=>e.uid===uid).length, j = a => esc((a||[]).join('، ')) || '—';
+  let h = `<p class="c"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b> — ${esc(st.dept||'قسم الدعوة والإرشاد')}</p><h1>نسخة احتياطية — ${esc(st.title||'الجولات الدعوية')}</h1><p class="c">تاريخ التنزيل: ${dayName(today())} ${today()} · عدد المناطق: ${zs.length} · عدد الجولات: ${es.length}</p>`;
+  h += `<h2>أولاً: المناطق ومشرفوها</h2><table><tr><th>#</th><th>المنطقة</th><th>المشرف</th><th>اسم المستخدم</th><th>الجوال</th><th>عدد الوعّاظ</th><th>عدد الجولات</th><th>الحالة</th></tr>${zs.map((d,i)=>`<tr><td>${i+1}</td><td>${esc(d.area||'')}</td><td>${esc(d.name)}</td><td>${esc(d.username)}</td><td>${esc(d.phone||'')}</td><td>${(d.staff||[]).length}</td><td>${cnt(d.uid)}</td><td>${d.active===false?'موقوف':'نشط'}</td></tr>`).join('')}</table>`;
+  h += `<h2>ثانياً: أسماء الوعّاظ في كل منطقة</h2>${zs.map(d=>`<h3>منطقة ${esc(d.area||'')} (${(d.staff||[]).length})</h3><table><tr>${(d.staff||[]).map((n,i)=>`${i&&i%3===0?'</tr><tr>':''}<td>${i+1}. ${esc(n)}</td>`).join('') || '<td>لا أسماء</td>'}</tr></table>`).join('')}`;
+  h += `<h2>ثالثاً: الجولات المسجّلة</h2>${es.length ? es.map((e,i)=>`<div class="tour"><table><tr><th style="width:18%">${i+1}. عنوان الجولة</th><td colspan="3"><b>${esc(e.title||'جولة دعوية')}</b></td></tr><tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)} ${e.time?'— '+esc(e.time):''}</td><th style="width:16%">المنطقة / المشرف</th><td>${esc(e.area||'')} — ${esc(e.name)}</td></tr><tr><th>المكان</th><td>${esc(e.placeType||'')}${e.place?' — '+esc(e.place):''}</td><th>الفئة المستهدفة</th><td>${esc(e.category||'')}</td></tr><tr><th>حاضر (${(e.present||[]).length})</th><td colspan="3">${j(e.present)}</td></tr><tr><th>غائب بدون عذر (${(e.absentU||[]).length})</th><td colspan="3">${j(e.absentU)}</td></tr><tr><th>غائب بعذر (${(e.absentE||[]).length})</th><td colspan="3">${j(e.absentE)}</td></tr>${e.notes?`<tr><th>ملاحظات</th><td colspan="3">${esc(e.notes)}</td></tr>`:''}</table></div>`).join('') : '<p>لا توجد جولات مسجّلة بعد.</p>'}`;
+  return h + `<p class="c" style="margin-top:20px;font-size:10pt">جميع الحقوق محفوظة — إعداد أ. أنس حسام عكيلة</p>`;
+}
+const REPORT_CSS = `.rph{display:flex;gap:8px;flex-wrap:wrap}.rph .dl{display:block;text-align:center;font-size:13px;color:#9A6414;margin-top:4px;text-decoration:none}@media print{.rph .dl{display:none}}.rph img{width:calc(33.3% - 6px);min-width:140px;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid #EBDDC2;cursor:zoom-in;break-inside:avoid}.rph-load{color:#8A7356;font-size:13px;margin-top:10px}.report{color:#4A3117;font-size:14px}.rh{text-align:center;border-top:4px solid #C98A1E;border-bottom:1px solid #EBDDC2;padding:10px;margin-bottom:10px}.rh b{font-size:17px}.rl{font-size:12px;color:#9A6414;margin-top:6px}.rh h2{margin:2px 0 0;font-size:19px}.rt{width:100%;border-collapse:collapse;margin-bottom:10px}.rt th,.rt td{border:1px solid #EBDDC2;padding:6px 8px;text-align:right}.rt th{background:#FFF4DC;width:16%;font-weight:500}.rbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rb{border:1px solid #EBDDC2;border-radius:8px;padding:6px 8px}.rb ul{margin:4px 0 0;padding-inline-start:18px}.rb p{margin:4px 0 0;color:#8A7356}.rb.p b{color:#3E8E5A}.rb.u b{color:#C2503D}.rb.x b{color:#9A6414}@media(max-width:600px){.rbs{grid-template-columns:1fr}}`;
+function download(name, text, type){ const b = new Blob([text],{type}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); }
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function dayName(d){ const x=new Date((d||'')+'T00:00:00'); return isNaN(x)?'':DAYS[x.getDay()]; }
+function placesList(){ return (S.settings.places && S.settings.places.length) ? S.settings.places : DEFAULT_PLACES; }
+function siteLink(){ return location.origin + location.pathname; }
+
+/* ============ الوضع المظلم والمساعدة ============ */
+function getTheme(){ try { return localStorage.getItem('dawah_theme') || 'light'; } catch(e){ return S._theme || 'light'; } }
+function syncTheme(){ const t = getTheme(); document.documentElement.dataset.theme = t; document.querySelectorAll('.themeBtn').forEach(b=>b.textContent = t==='dark' ? '☀️' : '🌙'); }
+function toggleTheme(){ const t = getTheme()==='dark' ? 'light' : 'dark'; S._theme = t; try { localStorage.setItem('dawah_theme', t); } catch(e){} syncTheme(); }
+function helpHTML(){
+  const r = S.session ? (S.session.preview ? 'daee' : S.session.role==='admin' ? 'admin' : 'daee') : 'guest';
+  const admin = `<h3>دورك: ${S.session&&S.session.owner?'مدير النظام':'مشرف الجولات'}</h3><ul>
+    <li><b>نظرة عامة:</b> نسبة إنجاز كل منطقة في الشهر، ومجموع الأنشطة والحضور.</li>
+    <li><b>سجل الجولات:</b> كل جولة سجّلها المشرفون، مع الحضور والغياب. تقدر تفتحها وتطبعها، أو تنزّل الشهر كاملاً Excel.</li>
+    <li><b>المناطق:</b> تضيف منطقة ومشرفها، وتعدّل أسماء الوعّاظ من زر «الوعّاظ»، وترسل لكل مشرف بيانات دخوله على واتساب.</li>
+    ${S.session&&S.session.owner?'<li><b>المشرفون:</b> تضيف «مشرف الجولات» بنفس صلاحياتك، وتوقفه متى شئت.</li>':''}
+    <li><b>الإعدادات:</b> عدد الجولات المطلوبة شهرياً من كل منطقة (ومنه تُحسب النسب)، واسم المديرية، وأماكن الجولات، ونسخة احتياطية.</li>
+    <li><b>معاينة صفحة مشرف:</b> تختار منطقة فترى صفحتها كما يراها مشرفها.</li>
+    <li><b>إرسال الرابط:</b> ترسل رابط الموقع على واتساب أو تنسخه.</li></ul>`;
+  const daee = `<h3>دورك: مشرف منطقة</h3><ul>
+    <li>بعد كل جولة سجّلها من «تسجيل جولة»: اكتب العنوان والمكان والفئة المستهدفة.</li>
+    <li>أسماء وعّاظ منطقتك تظهر كلها «حاضر»؛ غيّر من غاب إلى «غائب بدون عذر» أو «غائب بعذر».</li>
+    <li>إن كان عندك واعظ غير موجود في القائمة، أضف اسمه من خانة «إضافة اسم واعظ جديد».</li>
+    <li>أضف حتى 3 صور للجولة من «📷 إضافة صور»، ويصغّرها الموقع تلقائياً.</li>
+    <li>اضغط «حفظ الجولة»، وتظهر في «جولاتي في هذا الشهر»، ومنها تفتحها وتطبعها PDF.</li>
+    <li>نسبة الإنجاز في الأعلى تبيّن كم أنجزت من عدد الجولات المطلوب منك في الشهر.</li></ul>`;
+  const roles = `<h3>أدوار الموقع</h3><ul><li><b>مدير النظام:</b> صاحب الموقع، يرى كل شيء ويضيف المشرفين.</li><li><b>مشرف الجولات:</b> يتابع جميع المناطق ويديرها مثل المدير.</li><li><b>مشرف المنطقة:</b> يسجّل جولات منطقته وحضور وعّاظها.</li></ul>`;
+  const guest = `<h3>الدخول</h3><ul><li>ادخل باسم المستخدم وكلمة المرور التي وصلتك من المشرف العام.</li><li>إن نسيت كلمة المرور، تواصل مع المشرف العام ليرسلها لك.</li></ul>`;
+  return `<div class="toolbar"><h2>كيف أستخدم الموقع؟</h2><button class="mini" data-act="close">إغلاق ✕</button></div><div class="help">${r==='admin'?admin:r==='daee'?daee:guest}${roles}</div>`;
+}
+
+/* ============ الدخول ============ */
+function showLogin(){
+  $('#hdr').classList.add('hidden');
+  $('#main').innerHTML = `<div class="card login"><div class="login-tools"><button class="hbtn" data-act="help" title="مساعدة">؟</button><button class="hbtn themeBtn" data-act="theme" title="الوضع المظلم / المضيء">🌙</button></div><span class="logoSlot"></span><h2 class="tTitle">الجولات الدعوية</h2><div class="tSub" style="color:var(--muted)">قسم الدعوة والإرشاد</div>
+  <form id="loginForm"><div><label>اسم المستخدم</label><input id="lu" autocomplete="username" dir="ltr" required></div>
+  <div><label>كلمة المرور</label><input id="lp" type="password" autocomplete="current-password" dir="ltr" required></div>
+  <div class="err" id="lerr"></div><button class="btn">دخول</button></form>
+  ${DEMO ? `<div class="note"><b>وضع تجريبي</b> (البيانات محفوظة على هذا الجهاز فقط)<br>المشرف: admin / admin123<br>داعية: ahmad / 123456</div>` : ''}</div>`;
+  applyTitle(); syncTheme();
+  $('#loginForm').onsubmit = async ev => {
+    ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; $('#lerr').textContent = '';
+    try { enter(await API.signIn($('#lu').value, $('#lp').value)); }
+    catch(e){ $('#lerr').textContent = errMsg(e); b.disabled = false; }
+  };
+}
+function enter(s){
+  S.session = s; $('#hdr').classList.remove('hidden');
+  $('#whoName').textContent = s.name; $('#whoRole').textContent = s.role!=='admin' ? 'مشرف منطقة' : (s.owner ? 'مدير النظام' : 'مشرف الجولات');
+  applyTitle(); syncTheme();
+  s.role === 'admin' ? renderAdmin() : renderDaee();
+}
+
+/* ============ صفحة الداعية ============ */
+async function renderDaee(){
+  const m = $('#main');
+  const nowT = new Date().toTimeString().slice(0,5);
+  S.marks = new Map((S.session.staff||[]).map(n=>[n,'p']));
+  m.innerHTML = `${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة مشرف منطقة <b>${esc(S.session.area||'')}</b> كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="toolbar"><h2>أهلاً، ${esc(S.session.name)}${S.session.area?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>
+  <section class="card"><h3>نسبة الإنجاز — <span id="mLbl"></span></h3><div id="dProg" class="loading">جارٍ التحميل…</div></section>
+  <section class="card"><h3>➕ تسجيل جولة</h3><form id="addForm"><div class="row3">
+    <div><label>اليوم والتاريخ — <b id="fDay" style="color:var(--honey-d)">${dayName(today())}</b></label><input type="date" id="fDate" value="${today()}" required></div>
+    <div><label>الوقت</label><input type="time" id="fTime" value="${nowT}"></div>
+    <div><label>الفئة المستهدفة</label><input id="fCat" placeholder="مثال: أصحاب المحلات والمتسوقون"></div></div>
+    <div class="row2">
+    <div><label>مكان الجولة</label><select id="fPlaceT">${placesList().map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
+    <div><label>المكان بالتحديد</label><input id="fPlace" placeholder="اسم السوق / المخيم / المركز"></div></div>
+    <div style="margin-top:12px"><label>عنوان الجولة</label><input id="fTitle" required placeholder="مثال: جولة إيمانية في سوق فراس"></div>
+    <h3 style="margin:16px 0 8px">الحضور والغياب</h3><div class="cnt" id="cnt"></div><div id="attList"></div>
+    <div style="display:flex;gap:8px;margin:6px 0 12px"><input id="newName" placeholder="إضافة اسم واعظ جديد لمنطقتك"><button type="button" class="btn ghost" data-act="addName" style="white-space:nowrap">إضافة</button></div>
+    <label>ملاحظات (اختياري)</label><textarea id="fNotes" rows="3"></textarea>
+    <div style="margin-top:12px"><label>صور الجولة (حتى 3 صور)</label><label class="btn ghost" style="display:inline-block;cursor:pointer;color:var(--honey-d);font-size:15px;margin-top:4px">📷 إضافة صور<input type="file" id="fPhotos" accept="image/*" multiple hidden></label><div class="rph" id="pend" style="margin-top:8px"></div></div>
+    <div style="margin-top:12px"><button class="btn">حفظ الجولة</button></div></form></section>
+  <section class="card"><h3>جولاتي في هذا الشهر</h3><div id="dList"></div></section>`;
+  drawAtt(); S.pending = []; drawPending();
+  $('#fPhotos').onchange = async ev => {
+    const files = [...ev.target.files]; ev.target.value = '';
+    for (const f of files){ if (S.pending.length >= 3){ toast('الحد الأقصى 3 صور لكل جولة', 1); break; } try { S.pending.push(await compressImg(f)); } catch(e){ toast('تعذّر قراءة إحدى الصور', 1); } }
+    drawPending();
+  };
+  $('#fDate').onchange = e => { $('#fDay').textContent = dayName(e.target.value); };
+  $('#mPick').onchange = e => { S.month = e.target.value || thisMonth(); loadDaee(); };
+  $('#addForm').onsubmit = async ev => {
+    ev.preventDefault(); if (S.session.preview) return toast('هذه معاينة فقط — الحفظ متاح للمشرف نفسه', 1);
+    const t = {id:'tour', name:'جولة دعوية'};
+    const date = $('#fDate').value, btn = ev.target.querySelector('button'); btn.disabled = true;
+    try {
+      const g = {p:[],u:[],x:[]}; S.marks.forEach((v,n)=>g[v].push(n));
+      const photoIds = (S.pending||[]).map(()=>API.newPhotoId());
+      for (let i=0;i<photoIds.length;i++) await API.savePhoto(photoIds[i], {uid:S.session.uid, data:S.pending[i], createdAt:Date.now()});
+      await API.addEntry({ photoIds, uid:S.session.uid, name:S.session.name, area:S.session.area||'', typeId:t.id, typeName:t.name, date, month:date.slice(0,7),
+        time:$('#fTime').value, title:$('#fTitle').value.trim(), placeType:$('#fPlaceT').value, place:$('#fPlace').value.trim(), category:$('#fCat').value.trim(),
+        count:1, present:g.p, absentU:g.u, absentE:g.x, notes:$('#fNotes').value.trim(), createdAt:Date.now() });
+      toast('تم حفظ الجولة ✔'); ['fTitle','fPlace','fCat','fNotes'].forEach(i=>$('#'+i).value='');
+      S.marks = new Map((S.session.staff||[]).map(n=>[n,'p'])); drawAtt(); S.pending = []; drawPending();
+      if (date.slice(0,7) !== S.month){ S.month = date.slice(0,7); $('#mPick').value = S.month; }
+      loadDaee();
+    } catch(e){ toast(errMsg(e), 1); }
+    btn.disabled = false;
+  };
+  loadDaee();
+}
+function drawPending(){ const b = $('#pend'); if (!b) return; b.innerHTML = (S.pending||[]).map((p,i)=>`<div style="position:relative;width:110px"><img src="${p}" style="width:110px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button type="button" class="mini danger" data-act="rmPhoto" data-id="${i}" style="position:absolute;top:2px;left:2px;margin:0">✕</button></div>`).join(''); }
+function drawAtt(){
+  const L = [...S.marks];
+  $('#attList').innerHTML = L.length ? L.map(([n,v],i)=>`<div class="att"><span>${esc(n)}</span><span class="tg">${[['p','حاضر'],['u','غائب بدون عذر'],['x','غائب بعذر']].map(([k,l])=>`<button type="button" class="${k} ${v===k?'on':''}" data-act="mark" data-id="${i}" data-v="${k}">${l}</button>`).join('')}</span></div>`).join('') : '<p class="empty">لا توجد أسماء وعّاظ لمنطقتك بعد — أضفها من الأسفل</p>';
+  const c = {p:0,u:0,x:0}; S.marks.forEach(v=>c[v]++);
+  $('#cnt').innerHTML = `<span>حاضر: ${c.p}</span><span>غائب بدون عذر: ${c.u}</span><span>غائب بعذر: ${c.x}</span>`;
+}
+async function loadDaee(){
+  try {
+    S.types = tourTypes();
+    const all = await API.entriesForUser(S.session.uid);
+    const mine = all.filter(e=>e.month===S.month);
+    $('#mLbl').textContent = monthName(S.month);
+    $('#dProg').className = ''; $('#dProg').innerHTML = progHTML(progressFor(mine, S.types));
+    $('#dList').innerHTML = entriesTable(mine, {del:true});
+  } catch(e){ toast(errMsg(e), 1); }
+}
+
+/* ============ لوحة المشرف ============ */
+const TABS = [['overview','نظرة عامة'],['log','سجل الجولات'],['daees','المناطق'],['admins','المشرفون'],['settings','الإعدادات']];
+async function renderAdmin(){
+  const tabs = TABS.filter(t => t[0] !== 'admins' || S.session.owner);
+  if (!tabs.some(t=>t[0]===S.tab)) S.tab = 'overview';
+  $('#main').innerHTML = `<div class="tabs">${tabs.map(([k,v])=>`<button class="tab ${S.tab===k?'on':''}" data-act="tab" data-id="${k}">${v}</button>`).join('')}</div><div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div>`;
+  try {
+    S.types = tourTypes(); S.daees = await API.listDaees();
+    const tl = $('#admTools'); if (tl) tl.outerHTML = `<div class="adm-tools"><select data-act="previewSel"><option value="">👁 معاينة صفحة مشرف منطقة…</option>${S.daees.filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</select><button class="btn ghost" data-act="shareLink">📤 إرسال الرابط</button></div>`;
+    if (S.tab==='overview' || S.tab==='log' || S.tab==='daees') S.entries = await API.entriesForMonth(S.month);
+    const a = $('#adm'); a.className = '';
+    if (S.tab==='admins') S.admins = await API.listAdmins();
+    ({overview:tabOverview, log:tabLog, daees:tabDaees, types:tabTypes, admins:tabAdmins, settings:tabSettings})[S.tab](a);
+  } catch(e){ $('#adm').innerHTML = `<p class="empty">${esc(errMsg(e))}</p>`; }
+}
+const monthBar = t => `<div class="toolbar"><h2>${t}</h2><label>الشهر <input type="month" value="${S.month}" data-act="month"></label></div>`;
+const activeDaees = () => S.daees.filter(d=>d.active!==false).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
+
+function tabOverview(a){
+  const act = activeDaees();
+  const rows = act.map(d=>({d, pr:progressFor(S.entries.filter(e=>e.uid===d.uid), S.types)})).sort((x,y)=>y.pr.overall-x.pr.overall);
+  const avg = rows.length ? Math.round(rows.reduce((s,r)=>s+r.pr.overall,0)/rows.length) : 0;
+  const total = S.entries.reduce((s,e)=>s+(+e.count||1),0);
+  const sums = {tour:0}; S.entries.forEach(e=>sums.tour += (+e.count||1));
+  a.innerHTML = monthBar('نظرة عامة — ' + monthName(S.month)) + `
+  <div class="stats"><div class="stat"><b>${act.length}</b><span>منطقة نشطة</span></div><div class="stat"><b>${total}</b><span>مجموع الجولات</span></div>
+  <div class="stat"><b>${S.entries.reduce((s,e)=>s+(e.present||[]).length,0)}</b><span>مجموع الحضور</span></div><div class="stat"><b>${avg}%</b><span>متوسط الإنجاز العام</span></div></div>
+  <section class="card"><h3>إنجاز القسم</h3>${S.types.length ? `<div class="prog-cards">${S.types.map(t=>{const goal=(+t.target||0)*act.length, d=sums[t.id]||0, p=pct(d,goal);
+    return `<div class="pc ${p>=100?'done':''}"><div class="pc-h"><span>${esc(t.name)}</span><b>${p}%</b></div><div class="bar"><i style="width:${cap(p)}%"></i></div><small>${d} من ${goal} ${esc(t.unit||'')}</small></div>`;}).join('')}</div>` : ''}</section>
+  <section class="card"><h3>إنجاز كل منطقة</h3>${rows.length ? `<div class="tw"><table><thead><tr><th>#</th><th>المنطقة</th>${S.types.map(t=>`<th>${esc(t.name)}<br><small>الهدف ${+t.target||0}</small></th>`).join('')}<th>الإنجاز العام</th></tr></thead><tbody>
+  ${rows.map((r,i)=>`<tr><td>${i+1}</td><td><span class="link" data-act="showDaee" data-id="${r.d.uid}">${esc(r.d.area||r.d.name)}</span><br><small>${esc(r.d.name)}</small></td>
+  ${r.pr.rows.map(x=>`<td>${x.done} <small class="${pCls(x.p)}">(${x.p}%)</small></td>`).join('')}
+  <td style="min-width:130px"><b class="${pCls(r.pr.overall)}">${r.pr.overall}%</b><div class="bar ${r.pr.overall>=100?'ok':''}"><i style="width:${r.pr.overall}%"></i></div></td></tr>`).join('')}
+  </tbody></table></div>` : '<p class="empty">لا توجد مناطق بعد — أضفها من تبويب «المناطق»</p>'}</section>`;
+}
+function tabLog(a){
+  let list = S.entries;
+  if (S.filterD) list = list.filter(e=>e.uid===S.filterD);
+  if (S.filterT) list = list.filter(e=>e.typeId===S.filterT);
+  a.innerHTML = monthBar('سجل الجولات — ' + monthName(S.month)) + `<section class="card"><div class="grid-form" style="margin-bottom:14px">
+  <div><label>المنطقة</label><select data-act="fD"><option value="">الجميع</option>${S.daees.map(d=>`<option value="${d.uid}" ${S.filterD===d.uid?'selected':''}>${esc(d.area||d.name)}</option>`).join('')}</select></div>
+  <div><label>النشاط</label><select data-act="fT"><option value="">الكل</option>${S.types.map(t=>`<option value="${t.id}" ${S.filterT===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+  <div style="display:flex;gap:6px"><button class="btn ghost" data-act="csv">📊 تنزيل Excel</button><button class="btn ghost" data-act="printAll">طباعة الكل / PDF</button></div></div>${entriesTable(list,{name:true,del:true})}</section>`;
+  S._log = list;
+}
+function tabDaees(a){
+  const list = [...S.daees].sort((x,y)=>(x.area||x.name||'').localeCompare(y.area||y.name||'','ar'));
+  a.innerHTML = `${!list.some(d=>OLD_ZONES.some(z=>z.username===d.username)) ? `<section class="card" style="background:var(--soft)"><h3>استيراد من التطبيق القديم</h3><p style="margin-top:-6px">ينشئ حسابات مشرفي المناطق التسع (${OLD_ZONES.map(z=>z.zone).join('، ')}) مع أسماء وعّاظ كل منطقة (${OLD_ZONES.reduce((s,z)=>s+z.staff.length,0)} اسماً).</p><button class="btn" data-act="importOld">استيراد المناطق التسع</button></section>` : ''}
+  <section class="card"><h3>➕ إضافة منطقة ومشرفها</h3><form id="dForm" class="grid-form">
+  <div><label>اسم المنطقة</label><input id="nArea" required></div>
+  <div><label>اسم مشرف المنطقة</label><input id="nName" required></div>
+  <div><label>اسم المستخدم (إنجليزي)</label><input id="nUser" dir="ltr" required placeholder="ahmad.ali"></div>
+  <div><label>كلمة المرور</label><input id="nPass" dir="ltr" value="${genPass()}" required></div>
+  <div><label>رقم الجوال (واتساب)</label><input id="nPhone" dir="ltr" placeholder="059xxxxxxx"></div>
+  <div><button class="btn">إضافة</button></div></form></section>
+  <section class="card"><h3>المناطق (${list.length})</h3>${list.length ? `<div class="tw"><table><thead><tr><th>المنطقة</th><th>المشرف</th><th>اسم المستخدم</th><th>الجوال</th><th>الوعّاظ</th><th>إنجاز ${monthName(S.month)}</th><th>إجراءات</th></tr></thead><tbody>
+  ${list.map(d=>{const p=progressFor(S.entries.filter(e=>e.uid===d.uid),S.types).overall; return `<tr class="${d.active===false?'off':''}"><td>${esc(d.area||'')}${d.active===false?' <small>(موقوف)</small>':''}</td><td>${esc(d.name)}</td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td><td>${(d.staff||[]).length}</td><td class="${pCls(p)}">${p}%</td>
+  <td style="white-space:nowrap"><button class="mini" data-act="preview" data-id="${d.uid}">👁 معاينة</button><button class="mini" data-act="editStaff" data-id="${d.uid}">الوعّاظ</button><button class="mini wa" data-act="wa" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copy" data-id="${d.uid}">نسخ بيانات الدخول</button><button class="mini" data-act="editDaee" data-id="${d.uid}">تعديل</button><button class="mini ${d.active===false?'':'danger'}" data-act="toggle" data-id="${d.uid}">${d.active===false?'تفعيل':'إيقاف'}</button></td></tr>`;}).join('')}
+  </tbody></table></div>` : '<p class="empty">لم تُضف أي منطقة بعد</p>'}</section>`;
+  $('#dForm').onsubmit = async ev => {
+    ev.preventDefault(); const username = $('#nUser').value.trim().toLowerCase(), password = $('#nPass').value.trim();
+    if (!/^[a-z0-9._-]{3,30}$/.test(username) || username===ADMIN_USER) return toast('اسم المستخدم: حروف إنجليزية وأرقام فقط (3 أحرف فأكثر)', 1);
+    if (password.length < 6) return toast('كلمة المرور 6 أحرف على الأقل', 1);
+    const b = ev.target.querySelector('button'); b.disabled = true;
+    try { await API.createDaee({name:$('#nName').value.trim(), username, password, phone:$('#nPhone').value.trim(), area:$('#nArea').value.trim()}); toast('تمت إضافة المنطقة ✔'); renderAdmin(); }
+    catch(e){ toast(errMsg(e), 1); b.disabled = false; }
+  };
+}
+function tabTypes(a){
+  a.innerHTML = `<section class="card"><h3>➕ إضافة نوع نشاط</h3><form id="tForm" class="grid-form">
+  <div><label>اسم النشاط</label><input id="tName" required placeholder="مثال: درس في المسجد"></div>
+  <div><label>الوحدة</label><input id="tUnit" placeholder="درس / جولة / زيارة"></div>
+  <div><label>الهدف الشهري لكل منطقة</label><input id="tTarget" type="number" min="0" value="4" required></div>
+  <div><button class="btn">إضافة</button></div></form></section>
+  <section class="card"><h3>أنواع الأنشطة</h3><p style="color:var(--muted);font-size:13px;margin-top:-6px">نسبة الإنجاز = ما سجّلته المنطقة في الشهر ÷ الهدف الشهري</p>
+  ${S.types.length ? `<div class="tw"><table><thead><tr><th>اسم النشاط</th><th>الوحدة</th><th>الهدف الشهري</th><th></th></tr></thead><tbody>
+  ${S.types.map(t=>`<tr><td><input data-f="name" data-t="${t.id}" value="${esc(t.name)}"></td><td><input data-f="unit" data-t="${t.id}" value="${esc(t.unit||'')}"></td><td style="width:130px"><input type="number" min="0" data-f="target" data-t="${t.id}" value="${+t.target||0}"></td>
+  <td style="white-space:nowrap"><button class="mini" data-act="saveType" data-id="${t.id}">حفظ</button><button class="mini danger" data-act="delType" data-id="${t.id}">حذف</button></td></tr>`).join('')}
+  </tbody></table></div>` : '<p class="empty">لا توجد أنواع بعد</p>'}</section>`;
+  $('#tForm').onsubmit = async ev => {
+    ev.preventDefault();
+    try { await API.saveType({name:$('#tName').value.trim(), unit:$('#tUnit').value.trim(), target:Math.max(0,+$('#tTarget').value||0), order:S.types.length+1}); toast('تمت الإضافة ✔'); renderAdmin(); }
+    catch(e){ toast(errMsg(e), 1); }
+  };
+}
+function tabAdmins(a){
+  const list = [...(S.admins||[])].sort((x,y)=>(x.name||'').localeCompare(y.name||'','ar'));
+  a.innerHTML = `<section class="card"><h3>➕ إضافة مشرف جولات</h3><p style="color:var(--muted);font-size:13px;margin-top:-6px">المشرف له نفس صلاحياتك: يتابع الجميع، ويضيف الدعاة وأنواع الأنشطة، ويعدّل الإعدادات.</p><form id="aForm" class="grid-form">
+  <div><label>الاسم الكامل</label><input id="aName" required></div>
+  <div><label>اسم المستخدم (إنجليزي)</label><input id="aUser" dir="ltr" required placeholder="supervisor"></div>
+  <div><label>كلمة المرور</label><input id="aPass" dir="ltr" value="${genPass()}" required></div>
+  <div><label>رقم الجوال (واتساب)</label><input id="aPhone" dir="ltr" placeholder="059xxxxxxx"></div>
+  <div><button class="btn">إضافة</button></div></form></section>
+  <section class="card"><h3>المشرفون (${list.length})</h3>${list.length ? `<div class="tw"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>إجراءات</th></tr></thead><tbody>
+  ${list.map(d=>`<tr class="${d.active===false?'off':''}"><td>${esc(d.name)}${d.active===false?' <small>(موقوف)</small>':''}</td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td>
+  <td style="white-space:nowrap"><button class="mini wa" data-act="waA" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copyA" data-id="${d.uid}">نسخ بيانات الدخول</button><button class="mini ${d.active===false?'':'danger'}" data-act="toggleA" data-id="${d.uid}">${d.active===false?'تفعيل':'إيقاف'}</button></td></tr>`).join('')}
+  </tbody></table></div>` : '<p class="empty">لم تُضف أي مشرف بعد</p>'}</section>`;
+  $('#aForm').onsubmit = async ev => {
+    ev.preventDefault(); const username = $('#aUser').value.trim().toLowerCase(), password = $('#aPass').value.trim();
+    if (!/^[a-z0-9._-]{3,30}$/.test(username) || username===ADMIN_USER) return toast('اسم المستخدم: حروف إنجليزية وأرقام فقط (3 أحرف فأكثر)', 1);
+    if (password.length < 6) return toast('كلمة المرور 6 أحرف على الأقل', 1);
+    const b = ev.target.querySelector('button'); b.disabled = true;
+    try { await API.createAdmin({name:$('#aName').value.trim(), username, password, phone:$('#aPhone').value.trim()}); toast('تمت إضافة المشرف ✔'); renderAdmin(); }
+    catch(e){ toast(errMsg(e), 1); b.disabled = false; }
+  };
+}
+function tabSettings(a){
+  const st = S.settings;
+  a.innerHTML = `<section class="card"><h3>بيانات الموقع</h3><form id="sForm" class="grid-form">
+  <div><label>عنوان الموقع</label><input id="sTitle" value="${esc(st.title||'الجولات الدعوية')}"></div>
+  <div><label>اسم القسم</label><input id="sDept" value="${esc(st.dept||'قسم الدعوة والإرشاد')}"></div>
+  <div><label>اسم المديرية</label><input id="sDir" value="${esc(st.directorate||'')}"></div>
+  <div><label>عدد الجولات المطلوبة شهرياً من كل منطقة</label><input id="sTarget" type="number" min="1" value="${+(st.target)||4}"></div>
+  <div class="full"><label>أماكن الجولات (مكان في كل سطر)</label><textarea id="sPlaces" rows="6">${esc(placesList().join('\n'))}</textarea></div>
+  <div><button class="btn">حفظ</button></div></form>
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--line);padding-top:14px"><span class="logoSlot"></span><div><b>شعار الموقع</b><div style="color:var(--muted);font-size:13px">يظهر في أعلى الصفحات وصفحة الدخول</div></div><label class="btn ghost" style="cursor:pointer;color:var(--honey-d);font-size:15px">🖼 تغيير الشعار<input type="file" id="logoIn" accept="image/*" hidden></label>${S.settings.logo?'<button class="btn ghost" data-act="logoReset">الشعار الأصلي</button>':''}</div></section>
+  <section class="card"><h3>تنزيل البيانات</h3><p style="color:var(--muted);font-size:14px">تنزيل كل البيانات (المناطق ومشرفوها، وأسماء الوعّاظ، وكل الجولات بحضورها وغيابها) في ملف واحد للاحتفاظ به.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="backupWord">📄 تنزيل ملف Word</button><button class="btn" data-act="backupPdf">📕 حفظ ملف PDF</button></div></section>`;
+  applyTitle();
+  $('#logoIn').onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      const img = await new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=URL.createObjectURL(f); });
+      const c = document.createElement('canvas'), k = Math.min(1, 300/Math.max(img.width,img.height)); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const logo = c.toDataURL('image/png'); await API.saveSettings({logo}); S.settings.logo = logo; applyTitle(); toast('تم تغيير الشعار ✔'); renderAdmin();
+    } catch(e){ toast('تعذّر قراءة الصورة، اختر صورة أخرى', 1); }
+  };
+  $('#sForm').onsubmit = async ev => {
+    ev.preventDefault();
+    const s = {title:$('#sTitle').value.trim(), dept:$('#sDept').value.trim(), directorate:$('#sDir').value.trim(), target:Math.max(1,+$('#sTarget').value||4), places:$('#sPlaces').value.split('\n').map(x=>x.trim()).filter(Boolean)};
+    try { await API.saveSettings(s); Object.assign(S.settings, s); applyTitle(); toast('تم الحفظ ✔'); } catch(e){ toast(errMsg(e), 1); }
+  };
+}
+
+function startPreview(uid){
+  const d = (S.daees||[]).find(x=>x.uid===uid); if (!d) return;
+  S.realSession = S.realSession || S.session;
+  S.session = {...d, role:'daee', preview:true};
+  $('#whoName').textContent = d.name; $('#whoRole').textContent = 'معاينة: مشرف منطقة';
+  renderDaee(); window.scrollTo(0,0);
+}
+
+/* ============ الأحداث ============ */
+document.addEventListener('change', e => {
+  const act = e.target.dataset && e.target.dataset.act;
+  if (act === 'previewSel' && e.target.value){ startPreview(e.target.value); return; }
+  if (act === 'month'){ S.month = e.target.value || thisMonth(); renderAdmin(); }
+  if (act === 'fD'){ S.filterD = e.target.value; tabLog($('#adm')); }
+  if (act === 'fT'){ S.filterT = e.target.value; tabLog($('#adm')); }
+});
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'SELECT') return;
+  const act = el.dataset.act, id = el.dataset.id;
+  try {
+    if (act === 'help'){ openModal(helpHTML()); return; }
+    if (act === 'theme'){ toggleTheme(); return; }
+    if (act === 'preview'){ startPreview(id); return; }
+    if (act === 'endPreview'){ S.session = S.realSession; S.realSession = null; enter(S.session); window.scrollTo(0,0); return; }
+    if (act === 'shareLink'){
+      const msg = `السلام عليكم ورحمة الله\nرابط منصة ${S.settings.title||'الجولات الدعوية'} — ${S.settings.dept||'قسم الدعوة والإرشاد'}:\n${siteLink()}`;
+      openModal(`<div class="toolbar"><h2>إرسال رابط الموقع</h2><button class="mini" data-act="close">إغلاق ✕</button></div><p dir="ltr" style="background:var(--soft);padding:10px;border-radius:10px;word-break:break-all">${esc(siteLink())}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" style="text-decoration:none" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">إرسال على واتساب</a><button class="btn ghost" data-act="copyLink">نسخ الرابط</button></div><p style="color:var(--muted);font-size:13px">لإرسال بيانات الدخول لمشرف معيّن، استخدم زر «واتساب» بجانب منطقته في تبويب «المناطق».</p>`);
+      return;
+    }
+    if (act === 'copyLink'){ try { await navigator.clipboard.writeText(siteLink()); toast('تم نسخ الرابط ✔'); } catch(err){ prompt('انسخ الرابط:', siteLink()); } return; }
+    if (act === 'logout'){ S.realSession = null; await API.signOut(); S.session = null; showLogin(); }
+    else if (act === 'tab'){ S.tab = id; renderAdmin(); }
+    else if (act === 'close') closeModal();
+    else if (act === 'delEntry' && S.session.preview){ toast('هذه معاينة فقط', 1); }
+    else if (act === 'delEntry'){
+      if (!confirm('حذف هذا النشاط؟')) return;
+      const de = (S._shown||[]).find(x=>x.id===id);
+      await API.deleteEntry(id); for (const pid of (de && de.photoIds)||[]) { try { await API.deletePhoto(pid); } catch(err){} }
+      toast('تم الحذف'); closeModal();
+      S.session.role === 'admin' ? renderAdmin() : loadDaee();
+    }
+    else if (act === 'showDaee'){
+      const d = S.daees.find(x=>x.uid===id), list = S.entries.filter(x=>x.uid===id);
+      openModal(`<div class="toolbar"><h2>منطقة ${esc(d.area||'')} — ${esc(d.name)}</h2><button class="mini" data-act="close">إغلاق ✕</button></div><p style="color:var(--muted);margin-top:-8px">${monthName(S.month)}</p>${progHTML(progressFor(list,S.types))}<h3 style="margin-top:18px">تفاصيل الأنشطة</h3>${entriesTable(list,{del:true})}`);
+    }
+    else if (act === 'wa' || act === 'copy'){
+      const d = S.daees.find(x=>x.uid===id), c = (await API.getCreds())[id] || {username:d.username,password:'(غير محفوظة)'};
+      const msg = `السلام عليكم ورحمة الله\nالأخ ${d.name} — مشرف منطقة ${d.area||''}\nرابط منصة ${S.settings.title||'الجولات الدعوية'}:\n${siteLink()}\nاسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}`;
+      if (act === 'copy'){ try { await navigator.clipboard.writeText(msg); toast('تم النسخ ✔'); } catch(err){ prompt('انسخ النص:', msg); } }
+      else { let ph = String(d.phone||'').replace(/\D/g,''); if (ph.startsWith('0')) ph = '970' + ph.slice(1); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
+    }
+    else if (act === 'mark'){ const n = [...S.marks.keys()][+id]; if (n!==undefined){ S.marks.set(n, el.dataset.v); drawAtt(); } }
+    else if (act === 'addName' && S.session.preview){ toast('هذه معاينة فقط', 1); }
+    else if (act === 'addName'){
+      const n = $('#newName').value.trim(); if (!n) return; if (S.marks.has(n)) return toast('الاسم موجود', 1);
+      const staff = [...(S.session.staff||[]), n];
+      await API.updateDaee(S.session.uid, {staff}); S.session.staff = staff; S.marks.set(n,'p'); $('#newName').value=''; drawAtt(); toast('تمت إضافة «'+n+'» لمنطقتك');
+    }
+    else if (act === 'viewEntry'){
+      const e = (S._shown||[]).find(x=>x.id===id); if (!e) return;
+      openModal(`<div class="toolbar"><button class="btn" data-act="printEntry" data-id="${id}">طباعة / PDF</button><button class="mini" data-act="close">إغلاق ✕</button></div>${reportHTML(e)}`);
+      if ((e.photoIds||[]).length){ const ph = await loadPhotos(e); const box = document.getElementById('ph-'+id); if (box) box.outerHTML = photosHTML(ph) || '<p class="rph-load">تعذّر تحميل الصور</p>'; }
+    }
+    else if (act === 'zoomImg'){ const w = window.open(''); if (w){ w.document.write(`<body style="margin:0;background:#000;display:grid;place-items:center;min-height:100vh"><img src="${el.src}" style="max-width:100%;max-height:100vh"></body>`); w.document.close(); } }
+    else if (act === 'rmPhoto'){ S.pending.splice(+id,1); drawPending(); }
+    else if (act === 'printEntry'){ const e = (S._shown||[]).find(x=>x.id===id); if (e) printEntries([e]); }
+    else if (act === 'printAll'){ if (!(S._log||[]).length) return toast('لا توجد جولات', 1); printEntries(S._log); }
+    else if (act === 'editStaff'){
+      const d = S.daees.find(x=>x.uid===id);
+      openModal(`<div class="toolbar"><h2>وعّاظ منطقة ${esc(d.area||'')}</h2><button class="mini" data-act="close">إغلاق ✕</button></div><p style="color:var(--muted);margin-top:-8px">اسم واحد في كل سطر</p><textarea id="staffTA" rows="14">${esc((d.staff||[]).join('\n'))}</textarea><div style="margin-top:10px"><button class="btn" data-act="saveStaff" data-id="${id}">حفظ</button></div>`);
+    }
+    else if (act === 'saveStaff'){
+      const staff = $('#staffTA').value.split('\n').map(x=>x.trim()).filter(Boolean);
+      await API.updateDaee(id, {staff: [...new Set(staff)]}); closeModal(); toast('تم حفظ الأسماء ✔'); renderAdmin();
+    }
+    else if (act === 'importOld'){
+      if (!confirm('إنشاء حسابات مشرفي المناطق التسع مع أسماء الوعّاظ من التطبيق القديم؟')) return;
+      el.disabled = true; let ok = 0, skip = 0;
+      for (const z of OLD_ZONES){
+        el.textContent = `جارٍ الاستيراد… ${ok+skip+1} من ${OLD_ZONES.length}`;
+        try { await API.createDaee({name:z.name, username:z.username, password:genPass(), phone:'', area:z.zone, staff:z.staff}); ok++; }
+        catch(err){ skip++; }
+      }
+      if (!S.settings.directorate || !S.settings.places){ const s2 = {directorate:S.settings.directorate||'مديرية أوقاف غزة', places:S.settings.places||DEFAULT_PLACES}; await API.saveSettings(s2); Object.assign(S.settings, s2); applyTitle(); }
+      toast(`تم استيراد ${ok} منطقة${skip?` (تخطّي ${skip} موجودة)`:''} ✔`); renderAdmin();
+    }
+    else if (act === 'waA' || act === 'copyA'){
+      const d = (S.admins||[]).find(x=>x.uid===id), c = (await API.getCreds())[id] || {username:d.username,password:'(غير محفوظة)'};
+      const msg = `السلام عليكم ورحمة الله\nالأخ ${d.name}\nتم إنشاء حسابك مشرفاً للجولات في منصة ${S.settings.title||'الجولات الدعوية'}:\n${siteLink()}\nاسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}`;
+      if (act === 'copyA'){ try { await navigator.clipboard.writeText(msg); toast('تم النسخ ✔'); } catch(err){ prompt('انسخ النص:', msg); } }
+      else { let ph = String(d.phone||'').replace(/\D/g,''); if (ph.startsWith('0')) ph = '970' + ph.slice(1); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
+    }
+    else if (act === 'toggleA'){
+      const d = (S.admins||[]).find(x=>x.uid===id), on = d.active === false;
+      if (!on && !confirm('إيقاف حساب المشرف ' + d.name + '؟')) return;
+      await API.updateAdmin(id, {active:on}); toast(on ? 'تم التفعيل' : 'تم الإيقاف'); renderAdmin();
+    }
+    else if (act === 'toggle'){
+      const d = S.daees.find(x=>x.uid===id), on = d.active === false;
+      if (!on && !confirm('إيقاف حساب ' + d.name + '؟ لن يستطيع الدخول.')) return;
+      await API.updateDaee(id, {active:on}); toast(on ? 'تم التفعيل' : 'تم الإيقاف'); renderAdmin();
+    }
+    else if (act === 'editDaee'){
+      const d = S.daees.find(x=>x.uid===id);
+      openModal(`<div class="toolbar"><h2>تعديل بيانات الداعية</h2><button class="mini" data-act="close">إغلاق ✕</button></div><form id="eForm" class="grid-form">
+      <div><label>الاسم</label><input id="eName" value="${esc(d.name)}" required></div><div><label>الجوال</label><input id="ePhone" dir="ltr" value="${esc(d.phone||'')}"></div>
+      <div><label>المنطقة</label><input id="eArea" value="${esc(d.area||'')}"></div><div><button class="btn">حفظ</button></div></form>`);
+      $('#eForm').onsubmit = async ev => { ev.preventDefault(); try { await API.updateDaee(id,{name:$('#eName').value.trim(),phone:$('#ePhone').value.trim(),area:$('#eArea').value.trim()}); closeModal(); toast('تم الحفظ ✔'); renderAdmin(); } catch(err){ toast(errMsg(err),1); } };
+    }
+    else if (act === 'saveType'){
+      const g = f => document.querySelector(`[data-f="${f}"][data-t="${id}"]`).value;
+      await API.saveType({id, name:g('name').trim(), unit:g('unit').trim(), target:Math.max(0,+g('target')||0)}); toast('تم الحفظ ✔'); renderAdmin();
+    }
+    else if (act === 'delType'){
+      if (!confirm('حذف هذا النوع؟ الأنشطة المسجلة سابقاً تبقى في السجل.')) return;
+      await API.deleteType(id); toast('تم الحذف'); renderAdmin();
+    }
+    else if (act === 'csv'){
+      const rows = [['التاريخ','الوقت','المنطقة','المشرف','عنوان الجولة','مكان الجولة','المكان بالتحديد','الفئة المستهدفة','عدد الحضور','الحاضرون','غائب بدون عذر','غائب بعذر','ملاحظات']].concat((S._log||[]).map(e=>[e.date,e.time,e.area,e.name,e.title,e.placeType,e.place,e.category,(e.present||[]).length,(e.present||[]).join('، '),(e.absentU||[]).join('، '),(e.absentE||[]).join('، '),e.notes]));
+      rows[0].unshift('اليوم'); rows.slice(1).forEach(r=>r.unshift(dayName(r[0])));
+      el.disabled = true;
+      try {
+        if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+        const ws = XLSX.utils.aoa_to_sheet(rows.map(r=>r.map(v=>v??'')));
+        ws['!cols'] = rows[0].map((h,i)=>({wch: [9,11,7,9,24,28,14,16,22,9,45,30,30,30][i] || 18}));
+        const wb = XLSX.utils.book_new(); wb.Workbook = {Views:[{RTL:true}]};
+        XLSX.utils.book_append_sheet(wb, ws, 'سجل الجولات');
+        XLSX.writeFile(wb, 'سجل-الجولات-' + S.month + '.xlsx');
+      } catch(err){ toast('تعذّر إنشاء ملف Excel، تحقق من الإنترنت', 1); }
+      finally { el.disabled = false; }
+    }
+    else if (act === 'logoReset'){ await API.saveSettings({logo:''}); S.settings.logo=''; applyTitle(); toast('تمت إعادة الشعار الأصلي'); renderAdmin(); }
+    else if (act === 'backupWord' || act === 'backupPdf'){
+      el.disabled = true;
+      try {
+        const [daees, entries] = await Promise.all([API.listDaees(), API.allEntries()]);
+        const html = backupHTML(daees, entries);
+        if (act === 'backupWord'){
+          const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="ar" dir="rtl"><head><meta charset="utf-8"><title>نسخة احتياطية</title><style>${BK_CSS}</style></head><body dir="rtl">${html}</body></html>`;
+          download('نسخة-احتياطية-الجولات-الدعوية-' + today() + '.doc', '\ufeff' + doc, 'application/msword');
+        } else {
+          const w = window.open('', '_blank'); if (!w) return toast('اسمح بالنوافذ المنبثقة', 1);
+          w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>نسخة احتياطية — الجولات الدعوية ${today()}</title><style>${BK_CSS} @media print{.np{display:none}}</style></head><body><div class="np" style="text-align:center;margin:10px"><button onclick="print()" style="padding:10px 20px;font-size:15px">حفظ PDF / طباعة</button><p style="color:#8A7356;font-size:13px">في نافذة الطباعة اختر «حفظ بتنسيق PDF»</p></div>${html}</body></html>`);
+          w.document.close(); setTimeout(()=>{ try { w.print(); } catch(e){} }, 600);
+        }
+      } finally { el.disabled = false; }
+    }
+    else if (act === 'backup'){
+      const [daees, entries] = await Promise.all([API.listDaees(), API.allEntries()]); const types = [];
+      download('نسخة-احتياطية-' + today() + '.json', JSON.stringify({exportedAt:new Date().toISOString(), settings:S.settings, types, daees, entries}, null, 2), 'application/json');
+    }
+  } catch(err){ toast(errMsg(err), 1); }
+});
+
+/* ============ التشغيل ============ */
+document.getElementById('rcss').textContent = REPORT_CSS + `.att{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--inp)}.att .tg{display:flex;gap:4px}.att .tg button{border:1px solid var(--line);background:var(--card);color:var(--brown);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:13px}.att .tg button.on.p{background:var(--okbg);border-color:var(--ok);color:var(--ok);font-weight:600}.att .tg button.on.u{background:var(--soft);border-color:var(--bad);color:var(--bad);font-weight:600}.att .tg button.on.x{background:var(--soft);border-color:var(--honey);color:var(--honey-d);font-weight:600}.cnt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.cnt span{background:var(--soft);border-radius:99px;padding:2px 12px;font-size:13px}`;
+syncTheme();
+(async function boot(){
+  $('#yr').textContent = new Date().getFullYear();
+  try { await API.init(); } catch(e){ $('#main').innerHTML = '<p class="empty">تعذّر الاتصال، تحقق من الإنترنت ثم حدّث الصفحة</p>'; return; }
+  S.settings = await API.getSettings().catch(()=>({}));
+  applyTitle();
+  const s = await API.restore().catch(()=>null);
+  s ? enter(s) : showLogin();
+})();
+</script>
+</body>
+</html>
