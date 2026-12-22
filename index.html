@@ -136,6 +136,7 @@ footer b{color:var(--honey-d);font-weight:500}
     <div class="who"><span class="nm" id="whoName"></span><span class="chip" id="whoRole"></span><button class="hbtn" data-act="help" title="مساعدة">؟</button><button class="hbtn themeBtn" data-act="theme" title="الوضع المظلم / المضيء">🌙</button><button class="mini" data-act="logout">خروج</button></div>
   </div>
 </header>
+<div id="netbar" class="hidden" style="background:#7A4E10;color:#fff;text-align:center;padding:7px 12px;font-size:14px">📴 أنت الآن بدون إنترنت — تقدر تسجّل الجولات عادي، وتُرفع تلقائياً عند عودة الاتصال</div>
 <main id="main"><div class="loading">جارٍ التحميل…</div></main>
 <footer>جميع الحقوق محفوظة © <span id="yr"></span> — <span class="tDept">قسم الدعوة والإرشاد</span><br>إعداد <b>أ. أنس حسام عكيلة</b></footer>
 <div id="modal" class="modal hidden"><div class="box" id="modalBody"></div></div>
@@ -201,6 +202,7 @@ const FB = {
     await loadScript(v+'firebase-firestore-compat.js');
     firebase.initializeApp(firebaseConfig);
     this.auth = firebase.auth(); this.db = firebase.firestore();
+    try { await this.db.enablePersistence({synchronizeTabs:true}); } catch(e){}
   },
   email(u){ u = u.trim().toLowerCase(); if (u === ADMIN_USER) return ADMIN_EMAIL; return u.includes('@') ? u : u + '@' + DOMAIN; },
   async session(user){
@@ -475,11 +477,12 @@ async function renderDaee(){
     try {
       const g = {p:[],u:[],x:[]}; S.marks.forEach((v,n)=>g[v].push(n));
       const photoIds = (S.pending||[]).map(()=>API.newPhotoId());
-      for (let i=0;i<photoIds.length;i++) await API.savePhoto(photoIds[i], {uid:S.session.uid, data:S.pending[i], createdAt:Date.now()});
-      await API.addEntry({ photoIds, uid:S.session.uid, name:S.session.name, area:S.session.area||'', typeId:t.id, typeName:t.name, date, month:date.slice(0,7),
+      const ops = photoIds.map((pid,i)=>API.savePhoto(pid, {uid:S.session.uid, data:S.pending[i], createdAt:Date.now()}));
+      ops.push(API.addEntry({ photoIds, uid:S.session.uid, name:S.session.name, area:S.session.area||'', typeId:t.id, typeName:t.name, date, month:date.slice(0,7),
         time:$('#fTime').value, title:$('#fTitle').value.trim(), placeType:$('#fPlaceT').value, place:$('#fPlace').value.trim(), category:$('#fCat').value.trim(),
-        count:1, present:g.p, absentU:g.u, absentE:g.x, notes:$('#fNotes').value.trim(), createdAt:Date.now() });
-      toast('تم حفظ الجولة ✔'); ['fTitle','fPlace','fCat','fNotes'].forEach(i=>$('#'+i).value='');
+        count:1, present:g.p, absentU:g.u, absentE:g.x, notes:$('#fNotes').value.trim(), createdAt:Date.now() }));
+      const res = await Promise.race([Promise.all(ops).then(()=>'ok'), new Promise(r=>setTimeout(()=>r('queued'), navigator.onLine ? 6000 : 300))]);
+      toast(res === 'ok' ? 'تم حفظ الجولة ✔' : 'حُفظت الجولة على جهازك ✔ وستُرفع تلقائياً عند عودة الإنترنت'); ['fTitle','fPlace','fCat','fNotes'].forEach(i=>$('#'+i).value='');
       S.marks = new Map((S.session.staff||[]).map(n=>[n,'p'])); drawAtt(); S.pending = []; drawPending();
       if (date.slice(0,7) !== S.month){ S.month = date.slice(0,7); $('#mPick').value = S.month; }
       loadDaee();
@@ -829,6 +832,9 @@ document.addEventListener('click', async e => {
 
 /* ============ التشغيل ============ */
 document.getElementById('rcss').textContent = REPORT_CSS + `.att{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--inp)}.att .tg{display:flex;gap:6px}.att .nm2{font-weight:500}.att .nm2 small{color:var(--muted);margin-inline-end:6px;font-family:Alexandria}.att .tg button{border:1px solid var(--line);background:var(--card);color:var(--brown);border-radius:9px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px}.att .tg button.on.p{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}.att .tg button.on.u{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600}.att .tg button.on.x{background:var(--honey);border-color:var(--honey);color:#fff;font-weight:600}.cnt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.cnt span{background:var(--soft);border-radius:99px;padding:2px 12px;font-size:13px}`;
+function netState(){ const off = !navigator.onLine; $('#netbar').classList.toggle('hidden', !off); }
+window.addEventListener('online', ()=>{ netState(); toast('عاد الاتصال ✔ يتم رفع ما سُجّل'); });
+window.addEventListener('offline', netState); netState();
 syncTheme();
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; });
 window.addEventListener('appinstalled', () => { S.installEvt = null; });
