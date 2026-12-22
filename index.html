@@ -403,7 +403,7 @@ function helpHTML(){
     <li><b>المناطق:</b> تضيف منطقة ومشرفها، وتعدّل أسماء الوعّاظ من زر «الوعّاظ»، وترسل لكل مشرف بيانات دخوله على واتساب.</li>
     ${can('admins')?'<li><b>المشرفون:</b> تضيف المشرفين، وتعدّل أسماءهم، وتحدّد صلاحيات كل واحد، وتوقفه متى شئت.</li>':''}
     <li><b>الإعدادات:</b> عدد الجولات المطلوبة شهرياً من كل منطقة (ومنه تُحسب النسب)، واسم المديرية، وأماكن الجولات، ونسخة احتياطية.</li>
-    <li><b>معاينة صفحة مشرف:</b> تختار منطقة فترى صفحتها كما يراها مشرفها.</li>
+    <li><b>المعاينة:</b> تختار مشرفاً أو منطقة فترى صفحته كما يراها هو، بصلاحياته.</li>
     <li><b>إرسال الرابط:</b> ترسل رابط الموقع على واتساب أو تنسخه.</li>
     <li><b>تثبيت التطبيق:</b> شرح تثبيت الموقع على الجوال كتطبيق بأيقونة.</li></ul>`;
   const daee = `<h3>دورك: مشرف منطقة</h3><ul>
@@ -529,10 +529,13 @@ async function renderAdmin(){
   const tabs = TABS.filter(t => (t[0] !== 'admins' || can('admins')) && (t[0] !== 'daees' || can('zones')) && (t[0] !== 'settings' || can('settings')));
   if (!tabs.some(t=>t[0]===S.tab)) S.tab = 'overview';
   const IC = {overview:'📊', log:'📋', daees:'📍', admins:'👤', settings:'⚙️'};
-  $('#main').innerHTML = `<div class="shell"><aside class="side"><div class="sh">لوحة التحكم</div>${tabs.map(([k,v])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-id="${k}"><span class="ic">${IC[k]}</span>${v}</button>`).join('')}<hr><button data-act="shareLink"><span class="ic">📤</span>إرسال الرابط</button><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="welcome">أهلاً بك، <b>${esc(adminName(S.session))}</b><span>${esc(adminTitle(S.session))}</span></div><div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div></div></div>`;
+  const PV = S.session.preview;
+  $('#main').innerHTML = `${PV?`<div class="pv"><span>👁 معاينة: هذه لوحة <b>${esc(adminName(S.session))}</b> كما يراها هو بصلاحياته. الحفظ والتعديل معطّلان في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">لوحة التحكم</div>${tabs.map(([k,v])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-id="${k}"><span class="ic">${IC[k]}</span>${v}</button>`).join('')}<hr><button data-act="shareLink"><span class="ic">📤</span>إرسال الرابط</button><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="welcome">أهلاً بك، <b>${esc(adminName(S.session))}</b><span>${esc(adminTitle(S.session))}</span></div><div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div></div></div>`;
   try {
     S.types = tourTypes(); S.daees = await API.listDaees();
-    const tl = $('#admTools'); if (tl) tl.outerHTML = `<div class="adm-tools"><select data-act="previewSel"><option value="">👁 معاينة صفحة مشرف منطقة…</option>${S.daees.filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</select></div>`;
+    if (!PV && can('admins')) S.admins = await API.listAdmins().catch(()=>S.admins||[]);
+    const others = (!PV && can('admins')) ? (S.admins||[]).filter(x=>x.active!==false && x.uid!==S.session.uid) : [];
+    const tl = $('#admTools'); if (tl) tl.outerHTML = PV ? '' : `<div class="adm-tools"><select data-act="previewSel"><option value="">👁 معاينة…</option>${others.length?`<optgroup label="المشرفون">${others.map(x=>`<option value="a:${x.uid}">${esc(x.name)}${x.title?' — '+esc(x.title):''}</option>`).join('')}</optgroup>`:''}<optgroup label="مشرفو المناطق">${S.daees.filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</optgroup></select></div>`;
     if (S.tab==='overview' || S.tab==='log' || S.tab==='daees') S.entries = await API.entriesForMonth(S.month);
     const a = $('#adm'); a.className = '';
     if (S.tab==='admins') S.admins = await API.listAdmins();
@@ -623,7 +626,7 @@ function tabAdmins(a){
   <section class="card"><h3>المشرفون (${list.length})</h3>${list.length ? `<div class="tw"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>الصلاحيات</th><th>إجراءات</th></tr></thead><tbody>
   ${list.map(d=>`<tr class="${d.active===false?'off':''}"><td><b>${esc(d.name)}</b>${d.active===false?' <small>(موقوف)</small>':''}${d.title?`<br><small style="color:var(--honey-d)">${esc(d.title)}</small>`:''}<br><small class="chip">${roleName(d)}</small></td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td>
   <td style="font-size:12px;color:var(--muted)">${PERMS.filter(([k])=>permOf(d,k)).map(([k,l])=>'✓ '+l.split(' (')[0]).join('<br>') || 'اطلاع فقط'}</td>
-  <td style="white-space:nowrap"><button class="mini" data-act="editA" data-id="${d.uid}">تعديل</button><button class="mini wa" data-act="waA" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copyA" data-id="${d.uid}">نسخ بيانات الدخول</button>${d.uid!==S.session.uid?`<button class="mini ${d.active===false?'':'danger'}" data-act="toggleA" data-id="${d.uid}">${d.active===false?'تفعيل':'إيقاف'}</button>`:''}</td></tr>`).join('')}
+  <td style="white-space:nowrap">${d.uid!==S.session.uid?`<button class="mini" data-act="previewA" data-id="${d.uid}">👁 معاينة</button>`:''}<button class="mini" data-act="editA" data-id="${d.uid}">تعديل</button><button class="mini wa" data-act="waA" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copyA" data-id="${d.uid}">نسخ بيانات الدخول</button>${d.uid!==S.session.uid?`<button class="mini ${d.active===false?'':'danger'}" data-act="toggleA" data-id="${d.uid}">${d.active===false?'تفعيل':'إيقاف'}</button>`:''}</td></tr>`).join('')}
   </tbody></table></div>` : '<p class="empty">لم تُضف أي مشرف بعد</p>'}</section>`;
   S._boxes = boxes;
   $('#aForm').onsubmit = async ev => {
@@ -666,6 +669,19 @@ function tabSettings(a){
   };
 }
 
+function startPreviewAdmin(uid){
+  const a = (S.admins||[]).find(x=>x.uid===uid); if (!a) return;
+  S.realSession = S.realSession || S.session;
+  S.session = {...a, role:'admin', owner:false, preview:true}; S.tab = 'overview';
+  enter(S.session); $('#whoRole').textContent = 'معاينة: ' + adminTitle(S.session); window.scrollTo(0,0);
+}
+const PV_OK = new Set(['tab','month','fD','fT','goSec','endPreview','help','theme','install','close','showDaee','viewEntry','zoomImg','printEntry','printAll','csv','backup','backupPdf','backupWord','shareLink','copyLink','pickDay']);
+const pvBlock = e => { const s = S.session; if (!s || !s.preview || s.role !== 'admin') return false;
+  if (e.type === 'submit'){ e.preventDefault(); e.stopImmediatePropagation(); toast('هذه معاينة فقط — التعديل معطّل', 1); return true; }
+  const el = e.target.closest && e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || PV_OK.has(el.dataset.act)) return false;
+  e.preventDefault(); e.stopImmediatePropagation(); toast('هذه معاينة فقط — التعديل معطّل', 1); return true; };
+document.addEventListener('click', pvBlock, true);
+document.addEventListener('submit', pvBlock, true);
 function startPreview(uid){
   const d = (S.daees||[]).find(x=>x.uid===uid); if (!d) return;
   S.realSession = S.realSession || S.session;
@@ -677,7 +693,7 @@ function startPreview(uid){
 /* ============ الأحداث ============ */
 document.addEventListener('change', e => {
   const act = e.target.dataset && e.target.dataset.act;
-  if (act === 'previewSel' && e.target.value){ startPreview(e.target.value); return; }
+  if (act === 'previewSel' && e.target.value){ const v = e.target.value; v.startsWith('a:') ? startPreviewAdmin(v.slice(2)) : startPreview(v); return; }
   if (act === 'month'){ S.month = e.target.value || thisMonth(); renderAdmin(); }
   if (act === 'fD'){ S.filterD = e.target.value; tabLog($('#adm')); }
   if (act === 'fT'){ S.filterT = e.target.value; tabLog($('#adm')); }
@@ -711,6 +727,7 @@ document.addEventListener('click', async e => {
     if (act === 'help'){ openModal(helpHTML()); return; }
     if (act === 'theme'){ toggleTheme(); return; }
     if (act === 'preview'){ startPreview(id); return; }
+    if (act === 'previewA'){ startPreviewAdmin(id); return; }
     if (act === 'endPreview'){ S.session = S.realSession; S.realSession = null; enter(S.session); window.scrollTo(0,0); return; }
     if (act === 'shareLink'){
       const msg = `السلام عليكم ورحمة الله\nرابط منصة ${S.settings.title||'الجولات الدعوية'} — ${S.settings.dept||'قسم الدعوة والإرشاد'}:\n${siteLink()}`;
