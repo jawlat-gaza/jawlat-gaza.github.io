@@ -397,7 +397,7 @@ function syncTheme(){ const t = getTheme(); document.documentElement.dataset.the
 function toggleTheme(){ const t = getTheme()==='dark' ? 'light' : 'dark'; S._theme = t; try { localStorage.setItem('dawah_theme', t); } catch(e){} syncTheme(); }
 function helpHTML(){
   const r = S.session ? (S.session.preview ? 'daee' : S.session.role==='admin' ? 'admin' : 'daee') : 'guest';
-  const admin = `<h3>دورك: ${S.session?roleName(S.session):''}</h3><ul>
+  const admin = `<h3>دورك: ${S.session?adminTitle(S.session):''}</h3><ul>
     <li><b>نظرة عامة:</b> نسبة إنجاز كل منطقة في الشهر، ومجموع الأنشطة والحضور.</li>
     <li><b>سجل الجولات:</b> كل جولة سجّلها المشرفون، مع الحضور والغياب. تقدر تفتحها وتطبعها، أو تنزّل الشهر كاملاً Excel.</li>
     <li><b>المناطق:</b> تضيف منطقة ومشرفها، وتعدّل أسماء الوعّاظ من زر «الوعّاظ»، وترسل لكل مشرف بيانات دخوله على واتساب.</li>
@@ -523,7 +523,7 @@ async function loadDaee(){
 const PERMS = [['zones','إدارة المناطق والوعّاظ وحسابات مشرفيها'],['log','حذف الجولات من السجل'],['settings','تعديل الإعدادات (الهدف، الأماكن، الشعار)'],['admins','إدارة المشرفين وصلاحياتهم (صلاحيات كاملة)']];
 function can(p){ const s = S.session; if (!s || s.role !== 'admin') return false; if (s.owner) return true; const v = (s.perms||{})[p]; return v === undefined ? p !== 'admins' : !!v; }
 const permOf = (d,p) => { const v = (d.perms||{})[p]; return v === undefined ? p !== 'admins' : !!v; };
-const roleName = s => s.owner ? 'مدير النظام' : (permOf(s,'admins') ? 'مشرف عام' : 'مشرف الجولات');
+const roleName = s => s.owner ? 'مدير النظام' : (permOf(s,'admins') ? 'مشرف بصلاحيات كاملة' : 'مشرف');
 const TABS = [['overview','نظرة عامة'],['log','سجل الجولات'],['daees','المناطق'],['admins','المشرفون'],['settings','الإعدادات']];
 async function renderAdmin(){
   const tabs = TABS.filter(t => (t[0] !== 'admins' || can('admins')) && (t[0] !== 'daees' || can('zones')) && (t[0] !== 'settings' || can('settings')));
@@ -624,7 +624,7 @@ function tabAdmins(a){
   <div style="margin-top:12px"><b style="font-size:14px">الصلاحيات</b>${boxes('ap_')}</div>
   <div style="margin-top:10px"><button class="btn">إضافة</button></div></form></section>
   <section class="card"><h3>المشرفون (${list.length})</h3>${list.length ? `<div class="tw"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>الصلاحيات</th><th>إجراءات</th></tr></thead><tbody>
-  ${list.map(d=>`<tr class="${d.active===false?'off':''}"><td><b>${esc(d.name)}</b>${d.active===false?' <small>(موقوف)</small>':''}${d.title?`<br><small style="color:var(--honey-d)">${esc(d.title)}</small>`:''}<br><small class="chip">${roleName(d)}</small></td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td>
+  ${list.map(d=>`<tr class="${d.active===false?'off':''}"><td><b>${esc(d.name)}</b>${d.active===false?' <small>(موقوف)</small>':''}<br>${d.title?`<small style="color:var(--honey-d)">${esc(d.title)}</small>`:`<small class="chip">${roleName(d)}</small>`}</td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td>
   <td style="font-size:12px;color:var(--muted)">${PERMS.filter(([k])=>permOf(d,k)).map(([k,l])=>'✓ '+l.split(' (')[0]).join('<br>') || 'اطلاع فقط'}</td>
   <td style="white-space:nowrap">${d.uid!==S.session.uid?`<button class="mini" data-act="previewA" data-id="${d.uid}">👁 معاينة</button>`:''}<button class="mini" data-act="editA" data-id="${d.uid}">تعديل</button><button class="mini wa" data-act="waA" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copyA" data-id="${d.uid}">نسخ بيانات الدخول</button>${d.uid!==S.session.uid?`<button class="mini ${d.active===false?'':'danger'}" data-act="toggleA" data-id="${d.uid}">${d.active===false?'تفعيل':'إيقاف'}</button>`:''}</td></tr>`).join('')}
   </tbody></table></div>` : '<p class="empty">لم تُضف أي مشرف بعد</p>'}</section>`;
