@@ -184,6 +184,8 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeM
 function errMsg(e){
   const c = (e && (e.code || e.message)) || '';
   if (/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)) return 'اسم المستخدم أو كلمة المرور غير صحيحة';
+  if (c === 'oldpass') return 'كلمة المرور المحفوظة لهذا الحساب لا تطابق الحالية (ربما غيّرها صاحبها) — لا يمكن تغيير بيانات دخوله من هنا';
+  if (c === 'weak-password' || /weak-password/.test(c)) return 'كلمة المرور قصيرة — 6 أحرف على الأقل';
   if (c === 'disabled') return 'هذا الحساب موقوف، راجع المشرف';
   if (c === 'nouser') return 'الحساب غير مسجّل في النظام، راجع المشرف';
   if (/email-already-in-use|taken/.test(c)) return 'اسم المستخدم مستخدم من قبل، اختر اسماً آخر';
@@ -217,7 +219,29 @@ const FB = {
     if (p.active === false){ await this.auth.signOut(); throw new Error('disabled'); }
     return { uid:user.uid, role:'daee', ...p };
   },
-  async signIn(u,p){ const c = await this.auth.signInWithEmailAndPassword(this.email(u), p); return this.session(c.user); },
+  async resolveEmail(u){
+    u = u.trim().toLowerCase(); if (u === ADMIN_USER || u.includes('@')) return this.email(u);
+    try { const m = await this.db.collection('logins').doc(u).get(); if (m.exists){ const x = m.data(); if (x.blocked || !x.email) throw {code:'auth/invalid-credential'}; return x.email; } } catch(e){ if (e && e.code === 'auth/invalid-credential') throw e; }
+    return this.email(u);
+  },
+  async signIn(u,p){ const c = await this.auth.signInWithEmailAndPassword(await this.resolveEmail(u), p); return this.session(c.user); },
+  async changeLogin(uid, oldU, oldP, newU, newP){
+    oldU = (oldU||'').trim().toLowerCase(); newU = (newU||'').trim().toLowerCase();
+    if (newU !== oldU){
+      if (newU === ADMIN_USER) throw {code:'taken'};
+      const m = await this.db.collection('logins').doc(newU).get(); if (m.exists && !m.data().blocked) throw {code:'taken'};
+      for (const col of ['users','admins']){ let q; try { q = await this.db.collection(col).where('username','==',newU).get(); } catch(e){ continue; } if (q.docs.some(d=>d.id!==uid)) throw {code:'taken'}; }
+    }
+    const em = await this.resolveEmail(oldU);
+    if (!this.sec) this.sec = firebase.initializeApp(firebaseConfig, 'secondary');
+    let c; try { c = await this.sec.auth().signInWithEmailAndPassword(em, oldP); } catch(e){ throw new Error('oldpass'); }
+    try { if (newP && newP !== oldP) await c.user.updatePassword(newP); } finally { await this.sec.auth().signOut(); }
+    if (newU !== oldU){
+      await this.db.collection('logins').doc(newU).set({email:em});
+      await this.db.collection('logins').doc(oldU).set({blocked:true});
+    }
+    await this.db.collection('creds').doc(uid).set({username:newU, password:newP||oldP});
+  },
   resetPassword(email){ return this.auth.sendPasswordResetEmail(email); },
   restore(){ return new Promise(res => { const un = this.auth.onAuthStateChanged(async u => { un(); if (!u) return res(null); try { res(await this.session(u)); } catch(e){ res(null); } }); }); },
   signOut(){ return this.auth.signOut(); },
@@ -297,6 +321,12 @@ const Demo = {
   async listDaees(){ return this.load().users.map(({password,...r})=>({...r})); },
   async createDaee(o){ const d=this.load(); if (o.username===ADMIN_USER || d.users.some(x=>x.username===o.username)) throw {code:'taken'}; d.users.push({...o,uid:uid36(),active:true,createdAt:Date.now()}); this.save(); },
   async updateDaee(uid,data){ Object.assign(this.load().users.find(x=>x.uid===uid)||{}, data); this.save(); },
+  async changeLogin(uid, oldU, oldP, newU, newP){
+    const d = this.load(), all = [...d.users, ...(d.admins||[])]; newU = newU.trim().toLowerCase();
+    if (newU === ADMIN_USER || all.some(x=>x.username===newU && x.uid!==uid)) throw {code:'taken'};
+    const x = all.find(x=>x.uid===uid); if (!x || x.password !== oldP) throw new Error('oldpass');
+    x.username = newU; if (newP) x.password = newP; this.save();
+  },
   async getCreds(){ const m={}; [...this.load().users, ...(this.load().admins||[])].forEach(x=>m[x.uid]={username:x.username,password:x.password}); return m; },
   async entriesForUser(uid){ return this.load().entries.filter(e=>e.uid===uid).map(e=>({...e})); },
   async entriesForMonth(m){ return this.load().entries.filter(e=>e.month===m).map(e=>({...e})); },
@@ -656,6 +686,7 @@ function tabTypes(a){
 }
 function tabAdmins(a){
   const list = [...(S.admins||[])].sort((x,y)=>(x.name||'').localeCompare(y.name||'','ar'));
+  const zl = (S.daees||[]).filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar'));
   const boxes = (pre, d) => PERMS.map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center;color:var(--brown);font-size:14px;margin:4px 0"><input type="checkbox" style="width:auto" data-perm="${k}" id="${pre}${k}" ${d ? (permOf(d,k)?'checked':'') : (k!=='admins'?'checked':'')}>${l}</label>`).join('');
   a.innerHTML = `<section class="card"><h3>➕ إضافة مشرف</h3><p style="color:var(--muted);font-size:13px;margin-top:-6px">كل مشرف يرى لوحة المتابعة وسجل الجولات، وتحدّد له الصلاحيات الإضافية من الأسفل.</p><form id="aForm"><div class="grid-form">
   <div><label>الاسم الكامل</label><input id="aName" required></div>
@@ -665,11 +696,15 @@ function tabAdmins(a){
   <div><label>رقم الجوال (واتساب)</label><input id="aPhone" dir="ltr" placeholder="059xxxxxxx"></div></div>
   <div style="margin-top:12px"><b style="font-size:14px">الصلاحيات</b>${boxes('ap_')}</div>
   <div style="margin-top:10px"><button class="btn">إضافة</button></div></form></section>
-  <section class="card"><h3>المشرفون (${list.length})</h3>${list.length ? `<div class="tw"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>الصلاحيات</th><th>إجراءات</th></tr></thead><tbody>
+  <section class="card"><h3>المشرفون (${list.length + 1 + zl.length})</h3><div class="tw"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>الصلاحيات</th><th>إجراءات</th></tr></thead><tbody>
+  <tr><td><b>${esc(S.settings.ownerName || 'المشرف العام')}</b><br><small style="color:var(--honey-d)">${esc(S.settings.ownerTitle || 'مدير النظام')}</small></td><td dir="ltr">admin</td><td></td><td style="font-size:12px;color:var(--muted)">✓ كل الصلاحيات (مدير النظام)</td><td style="white-space:nowrap">${S.session.owner?`<button class="mini" data-act="tab" data-id="settings">تعديل الاسم والصفة</button>`:''}</td></tr>
   ${list.map(d=>`<tr class="${d.active===false?'off':''}"><td><b>${esc(d.name)}</b>${d.active===false?' <small>(موقوف)</small>':''}<br>${d.title?`<small style="color:var(--honey-d)">${esc(d.title)}</small>`:`<small class="chip">${roleName(d)}</small>`}</td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td>
   <td style="font-size:12px;color:var(--muted)">${PERMS.filter(([k])=>permOf(d,k)).map(([k,l])=>'✓ '+l.split(' (')[0]).join('<br>') || 'اطلاع فقط'}</td>
   <td style="white-space:nowrap">${d.uid!==S.session.uid?`<button class="mini" data-act="previewA" data-id="${d.uid}">👁 معاينة</button>`:''}<button class="mini" data-act="editA" data-id="${d.uid}">تعديل</button><button class="mini wa" data-act="waA" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copyA" data-id="${d.uid}">نسخ بيانات الدخول</button>${d.uid!==S.session.uid?`<button class="mini ${d.active===false?'':'danger'}" data-act="toggleA" data-id="${d.uid}">${d.active===false?'تفعيل':'إيقاف'}</button>`:''}</td></tr>`).join('')}
-  </tbody></table></div>` : '<p class="empty">لم تُضف أي مشرف بعد</p>'}</section>`;
+  ${zl.length?`<tr><td colspan="5" style="background:var(--soft);font-weight:700;color:var(--brown)">مشرفو المناطق (${zl.length})</td></tr>`:''}
+  ${zl.map(d=>`<tr><td><b>${esc(d.name)}</b><br><small style="color:var(--honey-d)">${esc(d.title || ('مشرف منطقة ' + (d.area||'')))}</small></td><td dir="ltr">${esc(d.username||'')}</td><td dir="ltr">${esc(d.phone||'')}</td><td style="font-size:12px;color:var(--muted)">✓ تسجيل جولات منطقته وحضور وعّاظها</td>
+  <td style="white-space:nowrap"><button class="mini" data-act="preview" data-id="${d.uid}">👁 معاينة</button>${can('zones')?`<button class="mini" data-act="editDaee" data-id="${d.uid}">تعديل</button>`:''}<button class="mini wa" data-act="wa" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copy" data-id="${d.uid}">نسخ بيانات الدخول</button></td></tr>`).join('')}
+  </tbody></table></div></section>`;
   S._boxes = boxes;
   $('#aForm').onsubmit = async ev => {
     ev.preventDefault(); const username = $('#aUser').value.trim().toLowerCase(), password = $('#aPass').value.trim();
@@ -711,6 +746,18 @@ function tabSettings(a){
   };
 }
 
+async function loginFields(uid){
+  if (!can('admins')) return {cr:{}, html:''};
+  let cr = {}; try { cr = (await API.getCreds())[uid] || {}; } catch(e){}
+  return {cr, html:`<div><label>اسم المستخدم (إنجليزي)</label><input id="lgU" dir="ltr" value="${esc(cr.username||'')}" required pattern="[a-zA-Z0-9._-]+"></div><div><label>كلمة المرور</label><input id="lgP" dir="ltr" value="${esc(cr.password||'')}" required minlength="6"></div>`};
+}
+async function saveLogin(uid, cr){
+  if (!can('admins') || !$('#lgU')) return null;
+  const nu = $('#lgU').value.trim().toLowerCase(), np = $('#lgP').value.trim();
+  if (nu === (cr.username||'') && np === (cr.password||'')) return null;
+  if (!cr.username || !cr.password) throw new Error('oldpass');
+  await API.changeLogin(uid, cr.username, cr.password, nu, np); return nu;
+}
 function startPreviewAdmin(uid){
   const a = (S.admins||[]).find(x=>x.uid===uid); if (!a) return;
   S.realSession = S.realSession || S.session;
@@ -843,9 +890,9 @@ document.addEventListener('click', async e => {
       else { let ph = String(d.phone||'').replace(/\D/g,''); if (ph.startsWith('0')) ph = '970' + ph.slice(1); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
     }
     else if (act === 'editA'){
-      const d = (S.admins||[]).find(x=>x.uid===id);
+      const d = (S.admins||[]).find(x=>x.uid===id); const lf = await loginFields(id);
       openModal(`<div class="toolbar"><h2>تعديل بيانات المشرف</h2><button class="mini" data-act="close">إغلاق ✕</button></div><form id="eaForm"><div class="grid-form">
-      <div><label>الاسم</label><input id="eaName" value="${esc(d.name)}" required></div><div><label>الصفة</label><input id="eaTitle" value="${esc(d.title||'')}" placeholder="مثال: رئيس قسم الدعوة والإرشاد"></div><div><label>الجوال</label><input id="eaPhone" dir="ltr" value="${esc(d.phone||'')}"></div></div>
+      <div><label>الاسم</label><input id="eaName" value="${esc(d.name)}" required></div><div><label>الصفة</label><input id="eaTitle" value="${esc(d.title||'')}" placeholder="مثال: رئيس قسم الدعوة والإرشاد"></div><div><label>الجوال</label><input id="eaPhone" dir="ltr" value="${esc(d.phone||'')}"></div>${lf.html}</div>
       <div style="margin-top:12px"><b style="font-size:14px">الصلاحيات</b>${S._boxes('ep_', d)}</div>
       ${d.uid===S.session.uid?'<p style="color:var(--muted);font-size:13px">لا يمكنك تقليل صلاحياتك بنفسك.</p>':''}
       <div style="margin-top:10px"><button class="btn">حفظ</button></div></form>`);
@@ -853,7 +900,7 @@ document.addEventListener('click', async e => {
       $('#eaForm').onsubmit = async ev => {
         ev.preventDefault(); const data = {name:$('#eaName').value.trim(), title:$('#eaTitle').value.trim(), phone:$('#eaPhone').value.trim()};
         if (d.uid!==S.session.uid){ data.perms = {}; document.querySelectorAll('#eaForm [data-perm]').forEach(c=>data.perms[c.dataset.perm]=c.checked); }
-        try { await API.updateAdmin(id, data); if (id===S.session.uid){ Object.assign(S.session, data); $('#whoName').textContent = data.name; } closeModal(); toast('تم الحفظ ✔'); renderAdmin(); } catch(err){ toast(errMsg(err),1); }
+        try { const nu = await saveLogin(id, lf.cr); if (nu) data.username = nu; await API.updateAdmin(id, data); if (id===S.session.uid){ Object.assign(S.session, data); $('#whoName').textContent = data.name; } closeModal(); toast('تم الحفظ ✔'); renderAdmin(); } catch(err){ toast(errMsg(err),1); }
       };
     }
     else if (act === 'toggleA'){
@@ -867,11 +914,11 @@ document.addEventListener('click', async e => {
       await API.updateDaee(id, {active:on}); toast(on ? 'تم التفعيل' : 'تم الإيقاف'); renderAdmin();
     }
     else if (act === 'editDaee'){
-      const d = S.daees.find(x=>x.uid===id);
-      openModal(`<div class="toolbar"><h2>تعديل بيانات مشرف المنطقة</h2><button class="mini" data-act="close">إغلاق ✕</button></div><form id="eForm" class="grid-form">
-      <div><label>الاسم</label><input id="eName" value="${esc(d.name)}" required></div><div><label>الجوال</label><input id="ePhone" dir="ltr" value="${esc(d.phone||'')}"></div>
-      <div><label>المنطقة</label><input id="eArea" value="${esc(d.area||'')}"></div><div><button class="btn">حفظ</button></div></form>`);
-      $('#eForm').onsubmit = async ev => { ev.preventDefault(); try { await API.updateDaee(id,{name:$('#eName').value.trim(),phone:$('#ePhone').value.trim(),area:$('#eArea').value.trim()}); closeModal(); toast('تم الحفظ ✔'); renderAdmin(); } catch(err){ toast(errMsg(err),1); } };
+      const d = S.daees.find(x=>x.uid===id); const lf = await loginFields(id);
+      openModal(`<div class="toolbar"><h2>تعديل بيانات مشرف المنطقة</h2><button class="mini" data-act="close">إغلاق ✕</button></div><form id="eForm"><div class="grid-form">
+      <div><label>الاسم</label><input id="eName" value="${esc(d.name)}" required></div><div><label>الصفة</label><input id="eTitle" value="${esc(d.title||'')}" placeholder="مثال: مشرف منطقة الرمال"></div><div><label>الجوال</label><input id="ePhone" dir="ltr" value="${esc(d.phone||'')}"></div>
+      <div><label>المنطقة</label><input id="eArea" value="${esc(d.area||'')}"></div>${lf.html}</div><div style="margin-top:10px"><button class="btn">حفظ</button></div></form>`);
+      $('#eForm').onsubmit = async ev => { ev.preventDefault(); try { const data = {name:$('#eName').value.trim(),title:$('#eTitle').value.trim(),phone:$('#ePhone').value.trim(),area:$('#eArea').value.trim()}; const nu = await saveLogin(id, lf.cr); if (nu) data.username = nu; await API.updateDaee(id,data); closeModal(); toast('تم الحفظ ✔'); renderAdmin(); } catch(err){ toast(errMsg(err),1); } };
     }
     else if (act === 'saveType'){
       const g = f => document.querySelector(`[data-f="${f}"][data-t="${id}"]`).value;
