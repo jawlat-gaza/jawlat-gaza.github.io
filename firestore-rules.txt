@@ -45,6 +45,12 @@ service cloud.firestore {
       allow write: if can('zones') || can('admins');
     }
 
+    // ربط اسم المستخدم بالحساب بعد تغييره
+    match /logins/{name} {
+      allow read: if true;
+      allow write: if can('admins');
+    }
+
     match /photos/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if isAdmin() || (isActiveDaee() && request.resource.data.uid == request.auth.uid);
