@@ -278,6 +278,9 @@ const FB = {
   savePhoto(id, d){ return this.db.collection('photos').doc(id).set(d); },
   async getPhoto(id){ const d = await this.db.collection('photos').doc(id).get(); return d.exists ? d.data().data : null; },
   deletePhoto(id){ return this.db.collection('photos').doc(id).delete(); },
+  async touchSeen(uid,data){ const c = this.db.collection('entries'), d = {...data, kind:'seen', uid};
+    try { await c.doc('seen_'+uid).set(d,{merge:true}); } catch(e){ await c.doc('seen_'+uid+'_'+data.start).set(d); } },
+  async listSeen(){ const q = await this.db.collection('entries').where('kind','==','seen').get(); return q.docs.map(d=>d.data()); },
   updateEntry(id,data){ return this.db.collection('entries').doc(id).update(data); },
   deleteEntry(id){ return this.db.collection('entries').doc(id).delete(); }
 };
@@ -337,6 +340,8 @@ const Demo = {
   async savePhoto(id, d){ const x=this.load(); x.photos=x.photos||{}; x.photos[id]=d; this.save(); },
   async getPhoto(id){ const p=(this.load().photos||{})[id]; return p ? p.data : null; },
   async deletePhoto(id){ const x=this.load(); if (x.photos) delete x.photos[id]; this.save(); },
+  async touchSeen(uid,data){ const e = this.load().entries, x = e.find(x=>x.kind==='seen'&&x.uid===uid); x ? Object.assign(x,data) : e.push({...data,kind:'seen',uid,id:'seen_'+uid}); this.save(); },
+  async listSeen(){ return this.load().entries.filter(e=>e.kind==='seen').map(e=>({...e})); },
   async updateEntry(id,data){ Object.assign(this.load().entries.find(x=>x.id===id)||{}, data); this.save(); },
   async deleteEntry(id){ const d=this.load(); d.entries = d.entries.filter(x=>x.id!==id); this.save(); }
 };
@@ -345,7 +350,7 @@ const API = DEMO ? Demo : FB;
 // الملتقيات محفوظة مع الجولات بعلامة kind:'forum' (فلا تحتاج قواعد جديدة)، وتُفصل هنا حتى لا تدخل في حساب الجولات
 for (const [k,fk] of [['entriesForUser','forumsForUser'],['entriesForMonth','forumsForMonth'],['allEntries','allForums']]){
   const raw = API[k].bind(API);
-  API[k] = async a => (await raw(a)).filter(e=>e.kind!=='forum');
+  API[k] = async a => (await raw(a)).filter(e=>!e.kind);
   API[fk] = async a => (await raw(a)).filter(e=>e.kind==='forum');
 }
 const S = { session:null, settings:{}, types:[], month:thisMonth(), tab:'overview', daees:[], entries:[], filterD:'', filterT:'' };
@@ -444,6 +449,7 @@ function helpHTML(){
     <li><b>المناطق:</b> تضيف منطقة ومشرفها، وتعدّل أسماء الوعّاظ من زر «الوعّاظ»، وترسل لكل مشرف بيانات دخوله على واتساب.</li>
     <li><b>مشرفو المناطق:</b> كل المشرفين في مكان واحد: الجوال، وعدد الوعّاظ، وجولات الشهر ونسبة الإنجاز.</li>
     <li><b>البحث:</b> تكتب اسم مشرف أو واعظ أو منطقة أو مكان فتظهر لك كل النتائج من جميع الشهور.</li>
+    ${S.session&&S.session.owner?'<li><b>آخر دخول:</b> متى دخل كل مشرف آخر مرة وكم بقي، وتظهر لك وحدك.</li>':''}
     ${can('admins')?'<li><b>مشرفو الإدارة:</b> تضيف المشرفين، وتعدّل أسماءهم، وتحدّد صلاحيات كل واحد، وتوقفه متى شئت.</li>':''}
     <li><b>الإعدادات:</b> عدد الجولات المطلوبة شهرياً من كل منطقة (ومنه تُحسب النسب)، واسم المديرية، وأماكن الجولات، ونسخة احتياطية.</li>
     <li><b>المعاينة:</b> تختار مشرفاً أو منطقة فترى صفحته كما يراها هو، بصلاحياته.</li>
@@ -455,6 +461,7 @@ function helpHTML(){
     <li>إن كان عندك واعظ غير موجود في القائمة، أضف اسمه من خانة «إضافة اسم واعظ جديد».</li>
     <li>أضف حتى 3 صور للجولة من «📷 إضافة صور»، ويصغّرها الموقع تلقائياً.</li>
     <li>اضغط «حفظ الجولة»، وتظهر في «جولاتي في هذا الشهر»، ومنها تفتحها وتطبعها PDF.</li>
+    <li>يُسجَّل وقت آخر دخول لك إلى الموقع، ويراه مدير النظام.</li>
     <li>لتسجيل ملتقى دعوي اضغط «إضافة ملتقى» في قسم «الملتقيات الدعوية».</li>
     <li>نسبة الإنجاز في الأعلى تبيّن كم أنجزت من عدد الجولات المطلوب منك في الشهر.</li></ul>`;
   const roles = `<h3>أدوار الموقع</h3><ul><li><b>مدير النظام:</b> صاحب الموقع، يرى كل شيء ويضيف المشرفين.</li><li><b>مشرف الجولات:</b> يتابع جميع المناطق ويديرها مثل المدير.</li><li><b>مشرف المنطقة:</b> يسجّل جولات منطقته وحضور وعّاظها.</li></ul>`;
@@ -481,10 +488,32 @@ function showLogin(){
 }
 function adminName(s){ return s.owner ? (S.settings.ownerName || 'المشرف العام') : s.name; }
 function adminTitle(s){ return s.owner ? (S.settings.ownerTitle || 'مدير النظام') : (s.title || roleName(s)); }
+/* ---- آخر دخول: يُحفظ وقت بداية آخر جلسة وآخر نشاط فيها لكل مشرف، ويراه مدير النظام فقط ---- */
+const Seen = {uid:null, start:0, at:0};
+function seenTick(force){
+  const s = S.realSession || S.session, now = Date.now();
+  if (!s || s.owner || s.preview || document.visibilityState === 'hidden' && !force) return;
+  if (Seen.uid !== s.uid || now - Seen.at > 30*60000){ Seen.uid = s.uid; Seen.start = now; }
+  else if (!force && now - Seen.at < 4*60000) return;
+  Seen.at = now; API.touchSeen(s.uid, {start:Seen.start, at:now}).catch(()=>{});
+}
+setInterval(seenTick, 5*60000);
+document.addEventListener('visibilitychange', () => seenTick(document.visibilityState === 'hidden' && Seen.at && Date.now()-Seen.at > 20000 && Date.now()-Seen.at < 30*60000));
+function lastSeen(uid){ return (S.seen||[]).filter(x=>x.uid===uid).sort((a,b)=>b.at-a.at)[0]; }
+function agoText(t){
+  const m = Math.max(0, Math.round((Date.now()-t)/60000)); if (m < 6) return 'الآن تقريباً'; if (m < 60) return `قبل ${m} دقيقة`;
+  const day = x => { const d = new Date(x); return Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate())/864e5); }, n = day(Date.now()) - day(t);
+  return n <= 0 ? 'اليوم' : n === 1 ? 'أمس' : n === 2 ? 'قبل يومين' : n <= 10 ? `قبل ${n} أيام` : `قبل ${n} يوماً`;
+}
+function seenWhen(t){ const d = new Date(t), z = n => String(n).padStart(2,'0'), h = d.getHours(); return `${DAYS[d.getDay()]} ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}، الساعة ${h%12||12}:${z(d.getMinutes())} ${h<12?'صباحاً':'مساءً'}`; }
+function tabSeen(a){
+  const all = [...S.daees.map(d=>({d, k:'مشرف منطقة '+(d.area||'')})), ...(S.admins||[]).map(d=>({d, k:adminTitle(d)}))].map(x=>({...x, s:lastSeen(x.d.uid)})).sort((x,y)=>((y.s||{}).at||0)-((x.s||{}).at||0));
+  a.innerHTML = `<div class="toolbar"><h2>آخر دخول</h2></div><section class="card"><p style="color:var(--muted);font-size:13px;margin-top:0">تظهر هذه الخانة لك وحدك. التسجيل بدأ من 23-12-2026، فمن دخل قبله ولم يدخل بعده يظهر «لم يُسجَّل دخول بعد».</p><div class="tw"><table><thead><tr><th>الاسم</th><th>آخر دخول</th><th>مدة الجلسة</th></tr></thead><tbody>${all.map(({d,k,s})=>`<tr class="${d.active===false?'off':''}"><td><b>${esc(d.name)}</b><br><small>${esc(k)}${d.active===false?' (موقوف)':''}</small></td><td>${s?`<b class="p-hi">${agoText(s.at)}</b><br><small>${seenWhen(s.start)}</small>`:'<small>لم يُسجَّل دخول بعد</small>'}</td><td>${s?(s.at-s.start<60000?'أقل من دقيقة':Math.round((s.at-s.start)/60000)+' دقيقة'):'—'}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
 function enter(s){
   S.session = s; $('#hdr').classList.remove('hidden');
   $('#whoName').textContent = s.role==='admin' ? adminName(s) : s.name; $('#whoRole').textContent = s.role!=='admin' ? 'مشرف منطقة' : adminTitle(s);
-  applyTitle(); syncTheme();
+  applyTitle(); syncTheme(); seenTick();
   s.role === 'admin' ? renderAdmin() : renderDaee();
 }
 
@@ -571,11 +600,11 @@ const PERMS = [['zones','إدارة المناطق والوعّاظ وحسابا
 function can(p){ const s = S.session; if (!s || s.role !== 'admin') return false; if (s.owner) return true; const v = (s.perms||{})[p]; return v === undefined ? p !== 'admins' : !!v; }
 const permOf = (d,p) => { const v = (d.perms||{})[p]; return v === undefined ? p !== 'admins' : !!v; };
 const roleName = s => s.owner ? 'مدير النظام' : (permOf(s,'admins') ? 'مشرف بصلاحيات كاملة' : 'مشرف');
-const TABS = [['overview','نظرة عامة'],['log','سجل الجولات'],['forums','الملتقيات الدعوية'],['daees','المناطق'],['sups','مشرفو المناطق'],['admins','مشرفو الإدارة'],['search','البحث'],['settings','الإعدادات']];
+const TABS = [['overview','نظرة عامة'],['log','سجل الجولات'],['forums','الملتقيات الدعوية'],['daees','المناطق'],['sups','مشرفو المناطق'],['admins','مشرفو الإدارة'],['seen','آخر دخول'],['search','البحث'],['settings','الإعدادات']];
 async function renderAdmin(){
-  const tabs = TABS.filter(t => (t[0] !== 'admins' || can('admins')) && (t[0] !== 'daees' || can('zones')) && (t[0] !== 'settings' || can('settings')));
+  const tabs = TABS.filter(t => (t[0] !== 'admins' || can('admins')) && (t[0] !== 'seen' || S.session.owner) && (t[0] !== 'daees' || can('zones')) && (t[0] !== 'settings' || can('settings')));
   if (!tabs.some(t=>t[0]===S.tab)) S.tab = 'overview';
-  const IC = {overview:'📊', log:'📋', forums:'🎤', daees:'📍', sups:'👥', search:'🔍', admins:'👤', settings:'⚙️'};
+  const IC = {overview:'📊', log:'📋', forums:'🎤', daees:'📍', sups:'👥', search:'🔍', seen:'🕒', admins:'👤', settings:'⚙️'};
   const PV = S.session.preview;
   $('#main').innerHTML = `${PV?`<div class="pv"><span>👁 معاينة: هذه لوحة <b>${esc(adminName(S.session))}</b> كما يراها هو بصلاحياته. الحفظ والتعديل معطّلان في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">لوحة التحكم</div>${tabs.map(([k,v])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-id="${k}"><span class="ic">${IC[k]}</span>${v}</button>`).join('')}<hr><button data-act="shareLink"><span class="ic">📤</span>إرسال الرابط</button><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="welcome">أهلاً بك، <b>${esc(adminName(S.session))}</b><span>${esc(adminTitle(S.session))}</span></div><div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div></div></div>`;
   try {
@@ -586,9 +615,10 @@ async function renderAdmin(){
     if (S.tab==='overview' || S.tab==='log' || S.tab==='daees' || S.tab==='sups' || S.tab==='search') S.entries = await API.entriesForMonth(S.month);
     const a = $('#adm'); a.className = '';
     if (S.tab==='search') { S.allE = await API.allEntries(); S.allF = await API.allForums(); }
+    if (S.session.owner && (S.tab==='seen' || S.tab==='sups' || S.tab==='search')) S.seen = await API.listSeen().catch(()=>[]);
     if (S.tab==='forums') S.forums = await API.forumsForMonth(S.month);
     if (S.tab==='admins') S.admins = await API.listAdmins();
-    ({overview:tabOverview, log:tabLog, forums:tabForums, daees:tabDaees, sups:tabSups, search:tabSearch, types:tabTypes, admins:tabAdmins, settings:tabSettings})[S.tab](a);
+    ({overview:tabOverview, log:tabLog, forums:tabForums, daees:tabDaees, sups:tabSups, seen:tabSeen, search:tabSearch, types:tabTypes, admins:tabAdmins, settings:tabSettings})[S.tab](a);
   } catch(e){ $('#adm').innerHTML = `<p class="empty">${esc(errMsg(e))}</p>`; }
 }
 const findE = id => [S._shown, S._log, S.entries, S.allE].map(l=>(l||[]).find(x=>x.id===id)).find(Boolean);
@@ -722,7 +752,7 @@ const waNum = p => { let n = String(p||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦
 function supCard(d){
   const es = S.entries.filter(e=>e.uid===d.uid), p = progressFor(es,S.types).overall, off = d.active===false, n = waNum(d.phone);
   return `<div class="sup ${off?'off':''}"><div class="sup-h"><span class="av">${esc((d.name||'؟').trim()[0]||'؟')}</span><div><b>${esc(d.name)}</b><small>منطقة ${esc(d.area||'—')}${off?' (موقوف)':''}</small></div></div>
-  <div class="sup-i"><span>📱 ${d.phone?`<bdi dir="ltr">${esc(d.phone)}</bdi>`:'لم يُضف رقم الجوال'}</span><span>👤 <bdi dir="ltr">${esc(d.username)}</bdi></span><span>🕌 الوعّاظ: ${(d.staff||[]).length}</span><span>📋 جولات الشهر: ${es.reduce((s,e)=>s+(+e.count||1),0)}</span></div>
+  <div class="sup-i"><span>📱 ${d.phone?`<bdi dir="ltr">${esc(d.phone)}</bdi>`:'لم يُضف رقم الجوال'}</span><span>👤 <bdi dir="ltr">${esc(d.username)}</bdi></span><span>🕌 الوعّاظ: ${(d.staff||[]).length}</span><span>📋 جولات الشهر: ${es.reduce((s,e)=>s+(+e.count||1),0)}</span>${S.session.owner?`<span>🕒 آخر دخول: ${lastSeen(d.uid)?agoText(lastSeen(d.uid).at):'لم يُسجَّل بعد'}</span>`:''}</div>
   <div class="bar ${p>=100?'ok':''}"><i style="width:${cap(p)}%"></i></div><small class="${pCls(p)}">إنجاز ${monthName(S.month)}: ${p}%</small>
   <div style="margin-top:8px"><button class="mini" data-act="showDaee" data-id="${d.uid}">جولاته</button>${S.session.preview?'':`<button class="mini" data-act="preview" data-id="${d.uid}">👁 معاينة</button>`}${n?`<a class="mini wa" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://wa.me/${n}">مراسلة واتساب</a>`:''}${can('zones')?`<button class="mini" data-act="editDaee" data-id="${d.uid}">تعديل</button>`:''}</div></div>`;
 }
