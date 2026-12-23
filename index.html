@@ -687,7 +687,7 @@ function forumForm(f){
     const b = $('#fmSave'), date = $('#fmDate').value, title = $('#fmTitle').value.trim(); if (!title) return toast('اكتب عنوان الملتقى', 1);
     b.disabled = true;
     try {
-      const me = adm ? adminName(S.session) : S.session.name, z = adm && !f ? S.daees.find(d=>d.uid===$('#fmZone').value) : null;
+      const me = S.session.owner ? 'المشرف العام' : S.session.name, z = adm && !f ? S.daees.find(d=>d.uid===$('#fmZone').value) : null;
       const uid = f ? f.uid : z ? z.uid : S.session.uid, now = Date.now(), ids = pend.map(()=>API.newPhotoId());
       const data = {title, date, month:date.slice(0,7), time:$('#fmTime').value, place:$('#fmPlace').value.trim(), attendees:Math.max(0,+$('#fmAtt').value||0), speakers:$('#fmSpk').value.trim(), notes:$('#fmNotes').value.trim(), photoIds:[...old,...ids]};
       const ops = ids.map((pid,i)=>API.savePhoto(pid,{uid, data:pend[i], createdAt:now}));
@@ -782,8 +782,8 @@ function tabAdmins(a){
   <div><label>رقم الجوال (واتساب)</label><input id="aPhone" dir="ltr" placeholder="059xxxxxxx"></div></div>
   <div style="margin-top:12px"><b style="font-size:14px">الصلاحيات</b>${boxes('ap_')}</div>
   <div style="margin-top:10px"><button class="btn">إضافة</button></div></form></section>
-  <section class="card"><h3>المشرفون (${list.length + 1 + zl.length})</h3><div class="tw"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>الصلاحيات</th><th>إجراءات</th></tr></thead><tbody>
-  <tr><td><b>${esc(S.settings.ownerName || 'المشرف العام')}</b><br><small style="color:var(--honey-d)">${esc(S.settings.ownerTitle || 'مدير النظام')}</small></td><td dir="ltr">admin</td><td></td><td style="font-size:12px;color:var(--muted)">✓ كل الصلاحيات (مدير النظام)</td><td style="white-space:nowrap">${S.session.owner?`<button class="mini" data-act="tab" data-id="settings">تعديل الاسم والصفة</button>`:''}</td></tr>
+  <section class="card"><h3>المشرفون (${list.length + (S.session.owner?1:0) + zl.length})</h3><div class="tw"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>الصلاحيات</th><th>إجراءات</th></tr></thead><tbody>
+  ${S.session.owner?`<tr><td><b>${esc(S.settings.ownerName || 'المشرف العام')}</b><br><small style="color:var(--honey-d)">${esc(S.settings.ownerTitle || 'مدير النظام')}</small></td><td dir="ltr">admin</td><td></td><td style="font-size:12px;color:var(--muted)">✓ كل الصلاحيات (مدير النظام)</td><td style="white-space:nowrap"><button class="mini" data-act="tab" data-id="settings">تعديل الاسم والصفة</button></td></tr>`:''}
   ${list.map(d=>`<tr class="${d.active===false?'off':''}"><td><b>${esc(d.name)}</b>${d.active===false?' <small>(موقوف)</small>':''}<br>${d.title?`<small style="color:var(--honey-d)">${esc(d.title)}</small>`:`<small class="chip">${roleName(d)}</small>`}</td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td>
   <td style="font-size:12px;color:var(--muted)">${PERMS.filter(([k])=>permOf(d,k)).map(([k,l])=>'✓ '+l.split(' (')[0]).join('<br>') || 'اطلاع فقط'}</td>
   <td style="white-space:nowrap">${d.uid!==S.session.uid?`<button class="mini" data-act="previewA" data-id="${d.uid}">👁 معاينة</button>`:''}<button class="mini" data-act="editA" data-id="${d.uid}">تعديل</button><button class="mini wa" data-act="waA" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copyA" data-id="${d.uid}">نسخ بيانات الدخول</button>${d.uid!==S.session.uid?`<button class="mini ${d.active===false?'':'danger'}" data-act="toggleA" data-id="${d.uid}">${d.active===false?'تفعيل':'إيقاف'}</button>`:''}</td></tr>`).join('')}
