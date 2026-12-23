@@ -180,7 +180,7 @@ const genPass = () => String(Math.floor(100000 + Math.random()*900000));
 function toast(msg, bad){ const t=$('#toast'); t.textContent=msg; t.className=bad?'bad':''; clearTimeout(t._h); t._h=setTimeout(()=>t.className='hidden',2800); }
 function openModal(html){ $('#modalBody').innerHTML = html; $('#modal').classList.remove('hidden'); }
 function closeModal(){ $('#modal').classList.add('hidden'); }
-$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !$('#fmForm')) closeModal(); });
 function errMsg(e){
   const c = (e && (e.code || e.message)) || '';
   if (/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)) return 'اسم المستخدم أو كلمة المرور غير صحيحة';
@@ -278,6 +278,7 @@ const FB = {
   savePhoto(id, d){ return this.db.collection('photos').doc(id).set(d); },
   async getPhoto(id){ const d = await this.db.collection('photos').doc(id).get(); return d.exists ? d.data().data : null; },
   deletePhoto(id){ return this.db.collection('photos').doc(id).delete(); },
+  updateEntry(id,data){ return this.db.collection('entries').doc(id).update(data); },
   deleteEntry(id){ return this.db.collection('entries').doc(id).delete(); }
 };
 
@@ -336,10 +337,17 @@ const Demo = {
   async savePhoto(id, d){ const x=this.load(); x.photos=x.photos||{}; x.photos[id]=d; this.save(); },
   async getPhoto(id){ const p=(this.load().photos||{})[id]; return p ? p.data : null; },
   async deletePhoto(id){ const x=this.load(); if (x.photos) delete x.photos[id]; this.save(); },
+  async updateEntry(id,data){ Object.assign(this.load().entries.find(x=>x.id===id)||{}, data); this.save(); },
   async deleteEntry(id){ const d=this.load(); d.entries = d.entries.filter(x=>x.id!==id); this.save(); }
 };
 
 const API = DEMO ? Demo : FB;
+// الملتقيات محفوظة مع الجولات بعلامة kind:'forum' (فلا تحتاج قواعد جديدة)، وتُفصل هنا حتى لا تدخل في حساب الجولات
+for (const [k,fk] of [['entriesForUser','forumsForUser'],['entriesForMonth','forumsForMonth'],['allEntries','allForums']]){
+  const raw = API[k].bind(API);
+  API[k] = async a => (await raw(a)).filter(e=>e.kind!=='forum');
+  API[fk] = async a => (await raw(a)).filter(e=>e.kind==='forum');
+}
 const S = { session:null, settings:{}, types:[], month:thisMonth(), tab:'overview', daees:[], entries:[], filterD:'', filterT:'' };
 
 /* ============ عناصر مشتركة ============ */
@@ -401,11 +409,11 @@ async function printEntries(list){
   w.document.write('<p style="font-family:Tahoma;text-align:center;margin-top:40px" dir="rtl">جارٍ تجهيز التقرير…</p>');
   const phs = await Promise.all(list.map(e=>loadPhotos(e)));
   w.document.open();
-  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير جولة دعوية</title><style>${REPORT_CSS} body{font-family:Tahoma,Arial,sans-serif;margin:20px} .report+.report{page-break-before:always} @media print{button{display:none}}</style></head><body><button onclick="print()" style="padding:10px 18px;margin-bottom:12px">طباعة / حفظ PDF</button>${list.map((e,i)=>reportHTML(e,phs[i])).join('')}</body></html>`);
+  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير جولة دعوية</title><style>${REPORT_CSS} body{font-family:Tahoma,Arial,sans-serif;margin:20px} .report+.report{page-break-before:always} @media print{button{display:none}}</style></head><body><button onclick="print()" style="padding:10px 18px;margin-bottom:12px">طباعة / حفظ PDF</button>${list.map((e,i)=>e.kind==='forum'?forumHTML(e,phs[i]):reportHTML(e,phs[i])).join('')}</body></html>`);
   w.document.close();
 }
 const BK_CSS = `body{font-family:Tahoma,Arial,sans-serif;color:#4A3117;direction:rtl;font-size:12pt}h1{text-align:center;font-size:18pt;margin:4px 0}h2{font-size:14pt;color:#9A6414;border-bottom:2px solid #C98A1E;padding-bottom:3px;margin-top:22px}h3{font-size:12pt;margin:14px 0 4px}.c{text-align:center;color:#8A7356}table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #D9C7A5;padding:4px 6px;text-align:right;vertical-align:top;font-size:10.5pt}th{background:#FFF4DC}.tour{page-break-inside:avoid;margin-bottom:12px}`;
-function backupHTML(daees, entries){
+function backupHTML(daees, entries, forums=[]){
   const st = S.settings, zs = [...daees].sort((a,b)=>(a.area||'').localeCompare(b.area||'','ar'));
   const es = [...entries].sort((a,b)=>(a.date||'').localeCompare(b.date||'') || (a.createdAt||0)-(b.createdAt||0));
   const cnt = uid => es.filter(e=>e.uid===uid).length, j = a => esc((a||[]).join('، ')) || '—';
@@ -413,6 +421,7 @@ function backupHTML(daees, entries){
   h += `<h2>أولاً: المناطق ومشرفوها</h2><table><tr><th>#</th><th>المنطقة</th><th>المشرف</th><th>اسم المستخدم</th><th>الجوال</th><th>عدد الوعّاظ</th><th>عدد الجولات</th><th>الحالة</th></tr>${zs.map((d,i)=>`<tr><td>${i+1}</td><td>${esc(d.area||'')}</td><td>${esc(d.name)}</td><td>${esc(d.username)}</td><td>${esc(d.phone||'')}</td><td>${(d.staff||[]).length}</td><td>${cnt(d.uid)}</td><td>${d.active===false?'موقوف':'نشط'}</td></tr>`).join('')}</table>`;
   h += `<h2>ثانياً: أسماء الوعّاظ في كل منطقة</h2>${zs.map(d=>`<h3>منطقة ${esc(d.area||'')} (${(d.staff||[]).length})</h3><table><tr>${(d.staff||[]).map((n,i)=>`${i&&i%3===0?'</tr><tr>':''}<td>${i+1}. ${esc(n)}</td>`).join('') || '<td>لا أسماء</td>'}</tr></table>`).join('')}`;
   h += `<h2>ثالثاً: الجولات المسجّلة</h2>${es.length ? es.map((e,i)=>`<div class="tour"><table><tr><th style="width:18%">${i+1}. عنوان الجولة</th><td colspan="3"><b>${esc(e.title||'جولة دعوية')}</b></td></tr><tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)} ${e.time?'— '+esc(e.time):''}</td><th style="width:16%">المنطقة / المشرف</th><td>${esc(e.area||'')} — ${esc(e.name)}</td></tr><tr><th>المكان</th><td>${esc(e.placeType||'')}${e.place?' — '+esc(e.place):''}</td><th>الفئة المستهدفة</th><td>${esc(e.category||'')}</td></tr><tr><th>حاضر (${(e.present||[]).length})</th><td colspan="3">${j(e.present)}</td></tr><tr><th>غائب بدون عذر (${(e.absentU||[]).length})</th><td colspan="3">${j(e.absentU)}</td></tr><tr><th>غائب بعذر (${(e.absentE||[]).length})</th><td colspan="3">${j(e.absentE)}</td></tr>${e.notes?`<tr><th>ملاحظات</th><td colspan="3">${esc(e.notes)}</td></tr>`:''}</table></div>`).join('') : '<p>لا توجد جولات مسجّلة بعد.</p>'}`;
+  h += `<h2>رابعاً: الملتقيات الدعوية</h2>${forums.length ? `<table><tr><th>التاريخ</th><th>المنطقة</th><th>عنوان الملتقى</th><th>المكان</th><th>المتحدثون</th><th>الحضور</th><th>ملاحظات</th></tr>${[...forums].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(f=>`<tr><td>${esc(f.date)}</td><td>${esc(f.area||'عام')}</td><td>${esc(f.title)}</td><td>${esc(f.place||'')}</td><td>${esc(f.speakers||'')}</td><td>${+f.attendees||0}</td><td>${esc(f.notes||'')}</td></tr>`).join('')}</table>` : '<p>لا توجد ملتقيات مسجّلة بعد.</p>'}`;
   return h + `<p class="c" style="margin-top:20px;font-size:10pt">جميع الحقوق محفوظة — إعداد أ. أنس حسام عكيلة</p>`;
 }
 const REPORT_CSS = `.rph{display:flex;gap:8px;flex-wrap:wrap}.rph .dl{display:block;text-align:center;font-size:13px;color:#9A6414;margin-top:4px;text-decoration:none}@media print{.rph .dl{display:none}}.rph img{width:calc(33.3% - 6px);min-width:140px;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid #EBDDC2;cursor:zoom-in;break-inside:avoid}.rph-load{color:#8A7356;font-size:13px;margin-top:10px}.report{color:#4A3117;font-size:14px}.rh{text-align:center;border-top:4px solid #C98A1E;border-bottom:1px solid #EBDDC2;padding:10px;margin-bottom:10px}.rh b{font-size:17px}.rl{font-size:12px;color:#9A6414;margin-top:6px}.rh h2{margin:2px 0 0;font-size:19px}.rt{width:100%;border-collapse:collapse;margin-bottom:10px}.rt th,.rt td{border:1px solid #EBDDC2;padding:6px 8px;text-align:right}.rt th{background:#FFF4DC;width:16%;font-weight:500}.rbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rb{border:1px solid #EBDDC2;border-radius:8px;padding:6px 8px}.rb ul{margin:4px 0 0;padding-inline-start:18px}.rb p{margin:4px 0 0;color:#8A7356}.rb.p b{color:#3E8E5A}.rb.u b{color:#C2503D}.rb.x b{color:#9A6414}@media(max-width:600px){.rbs{grid-template-columns:1fr}}`;
@@ -431,6 +440,7 @@ function helpHTML(){
   const admin = `<h3>دورك: ${S.session?adminTitle(S.session):''}</h3><ul>
     <li><b>نظرة عامة:</b> نسبة إنجاز كل منطقة في الشهر، ومجموع الأنشطة والحضور.</li>
     <li><b>سجل الجولات:</b> كل جولة سجّلها المشرفون، مع الحضور والغياب. تقدر تفتحها وتطبعها، أو تنزّل الشهر كاملاً Excel.</li>
+    <li><b>الملتقيات الدعوية:</b> تضيف ملتقى لمنطقة أو ملتقى عاماً، وترى ما سجّله مشرفو المناطق، وتطبعه.</li>
     <li><b>المناطق:</b> تضيف منطقة ومشرفها، وتعدّل أسماء الوعّاظ من زر «الوعّاظ»، وترسل لكل مشرف بيانات دخوله على واتساب.</li>
     <li><b>مشرفو المناطق:</b> كل المشرفين في مكان واحد: الجوال، وعدد الوعّاظ، وجولات الشهر ونسبة الإنجاز.</li>
     <li><b>البحث:</b> تكتب اسم مشرف أو واعظ أو منطقة أو مكان فتظهر لك كل النتائج من جميع الشهور.</li>
@@ -445,6 +455,7 @@ function helpHTML(){
     <li>إن كان عندك واعظ غير موجود في القائمة، أضف اسمه من خانة «إضافة اسم واعظ جديد».</li>
     <li>أضف حتى 3 صور للجولة من «📷 إضافة صور»، ويصغّرها الموقع تلقائياً.</li>
     <li>اضغط «حفظ الجولة»، وتظهر في «جولاتي في هذا الشهر»، ومنها تفتحها وتطبعها PDF.</li>
+    <li>لتسجيل ملتقى دعوي اضغط «إضافة ملتقى» في قسم «الملتقيات الدعوية».</li>
     <li>نسبة الإنجاز في الأعلى تبيّن كم أنجزت من عدد الجولات المطلوب منك في الشهر.</li></ul>`;
   const roles = `<h3>أدوار الموقع</h3><ul><li><b>مدير النظام:</b> صاحب الموقع، يرى كل شيء ويضيف المشرفين.</li><li><b>مشرف الجولات:</b> يتابع جميع المناطق ويديرها مثل المدير.</li><li><b>مشرف المنطقة:</b> يسجّل جولات منطقته وحضور وعّاظها.</li></ul>`;
   const guest = `<h3>الدخول</h3><ul><li>ادخل باسم المستخدم وكلمة المرور التي وصلتك من المشرف العام.</li><li>إن نسيت كلمة المرور، تواصل مع المشرف العام ليرسلها لك.</li></ul>`;
@@ -482,7 +493,7 @@ async function renderDaee(){
   const m = $('#main');
   const nowT = new Date().toTimeString().slice(0,5);
   S.marks = new Map((S.session.staff||[]).map(n=>[n,'p']));
-  m.innerHTML = `${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة مشرف منطقة <b>${esc(S.session.area||'')}</b> كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">القائمة</div><button class="on" data-act="goSec" data-id="secProg"><span class="ic">📊</span>نسبة الإنجاز</button><button data-act="goSec" data-id="secForm"><span class="ic">➕</span>تسجيل جولة</button><button data-act="goSec" data-id="secList"><span class="ic">📋</span>جولاتي</button><hr><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="toolbar"><h2>أهلاً، ${esc(S.session.name)}${S.session.area?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>
+  m.innerHTML = `${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة مشرف منطقة <b>${esc(S.session.area||'')}</b> كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">القائمة</div><button class="on" data-act="goSec" data-id="secProg"><span class="ic">📊</span>نسبة الإنجاز</button><button data-act="goSec" data-id="secForm"><span class="ic">➕</span>تسجيل جولة</button><button data-act="goSec" data-id="secList"><span class="ic">📋</span>جولاتي</button><button data-act="goSec" data-id="secForums"><span class="ic">🎤</span>الملتقيات الدعوية</button><hr><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="toolbar"><h2>أهلاً، ${esc(S.session.name)}${S.session.area?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>
   <section class="card" id="secProg" style="scroll-margin-top:90px"><h3>نسبة الإنجاز — <span id="mLbl"></span></h3><div id="dProg" class="loading">جارٍ التحميل…</div><div id="dDays"></div></section>
   <section class="card" id="secForm" style="scroll-margin-top:90px"><h3>➕ تسجيل جولة</h3><form id="addForm"><div class="row3">
     <div><label>اليوم والتاريخ — <b id="fDay" style="color:var(--honey-d)">${dayName(today())}</b></label><input type="date" id="fDate" value="${today()}" required></div>
@@ -497,7 +508,8 @@ async function renderDaee(){
     <label>ملاحظات (اختياري)</label><textarea id="fNotes" rows="3"></textarea>
     <div style="margin-top:12px"><label>صور الجولة (حتى 3 صور)</label><label class="btn ghost" style="display:inline-block;cursor:pointer;color:var(--honey-d);font-size:15px;margin-top:4px">📷 إضافة صور<input type="file" id="fPhotos" accept="image/*" multiple hidden></label><div class="rph" id="pend" style="margin-top:8px"></div></div>
     <div style="margin-top:12px"><button class="btn">حفظ الجولة</button></div></form></section>
-  <section class="card" id="secList" style="scroll-margin-top:90px"><h3>جولاتي في هذا الشهر</h3><div id="dList"></div></section></div></div>`;
+  <section class="card" id="secList" style="scroll-margin-top:90px"><h3>جولاتي في هذا الشهر</h3><div id="dList"></div></section>
+  <section class="card" id="secForums" style="scroll-margin-top:90px"><div class="toolbar"><h3 style="margin:0">🎤 الملتقيات الدعوية في هذا الشهر</h3><button class="btn" data-act="addForum">➕ إضافة ملتقى</button></div><div id="dForums"></div></section></div></div>`;
   drawAtt(); S.pending = []; drawPending();
   $('#fPhotos').onchange = async ev => {
     const files = [...ev.target.files]; ev.target.value = '';
@@ -549,6 +561,8 @@ async function loadDaee(){
     $('#dProg').className = ''; $('#dProg').innerHTML = progHTML(progressFor(mine, S.types));
     $('#dList').innerHTML = entriesTable(mine, {del:true});
     $('#dDays').innerHTML = daysHTML(mine);
+    S.forums = (await API.forumsForUser(S.session.uid)).filter(e=>e.month===S.month);
+    $('#dForums').innerHTML = forumsTable(S.forums);
   } catch(e){ toast(errMsg(e), 1); }
 }
 
@@ -557,11 +571,11 @@ const PERMS = [['zones','إدارة المناطق والوعّاظ وحسابا
 function can(p){ const s = S.session; if (!s || s.role !== 'admin') return false; if (s.owner) return true; const v = (s.perms||{})[p]; return v === undefined ? p !== 'admins' : !!v; }
 const permOf = (d,p) => { const v = (d.perms||{})[p]; return v === undefined ? p !== 'admins' : !!v; };
 const roleName = s => s.owner ? 'مدير النظام' : (permOf(s,'admins') ? 'مشرف بصلاحيات كاملة' : 'مشرف');
-const TABS = [['overview','نظرة عامة'],['log','سجل الجولات'],['daees','المناطق'],['sups','مشرفو المناطق'],['search','البحث'],['admins','المشرفون'],['settings','الإعدادات']];
+const TABS = [['overview','نظرة عامة'],['log','سجل الجولات'],['forums','الملتقيات الدعوية'],['daees','المناطق'],['sups','مشرفو المناطق'],['search','البحث'],['admins','المشرفون'],['settings','الإعدادات']];
 async function renderAdmin(){
   const tabs = TABS.filter(t => (t[0] !== 'admins' || can('admins')) && (t[0] !== 'daees' || can('zones')) && (t[0] !== 'settings' || can('settings')));
   if (!tabs.some(t=>t[0]===S.tab)) S.tab = 'overview';
-  const IC = {overview:'📊', log:'📋', daees:'📍', sups:'👥', search:'🔍', admins:'👤', settings:'⚙️'};
+  const IC = {overview:'📊', log:'📋', forums:'🎤', daees:'📍', sups:'👥', search:'🔍', admins:'👤', settings:'⚙️'};
   const PV = S.session.preview;
   $('#main').innerHTML = `${PV?`<div class="pv"><span>👁 معاينة: هذه لوحة <b>${esc(adminName(S.session))}</b> كما يراها هو بصلاحياته. الحفظ والتعديل معطّلان في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">لوحة التحكم</div>${tabs.map(([k,v])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-id="${k}"><span class="ic">${IC[k]}</span>${v}</button>`).join('')}<hr><button data-act="shareLink"><span class="ic">📤</span>إرسال الرابط</button><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="welcome">أهلاً بك، <b>${esc(adminName(S.session))}</b><span>${esc(adminTitle(S.session))}</span></div><div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div></div></div>`;
   try {
@@ -571,9 +585,10 @@ async function renderAdmin(){
     const tl = $('#admTools'); if (tl) tl.outerHTML = PV ? '' : `<div class="adm-tools"><select data-act="previewSel"><option value="">👁 معاينة…</option>${others.length?`<optgroup label="المشرفون">${others.map(x=>`<option value="a:${x.uid}">${esc(x.name)}${x.title?' — '+esc(x.title):''}</option>`).join('')}</optgroup>`:''}<optgroup label="مشرفو المناطق">${S.daees.filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</optgroup></select></div>`;
     if (S.tab==='overview' || S.tab==='log' || S.tab==='daees' || S.tab==='sups' || S.tab==='search') S.entries = await API.entriesForMonth(S.month);
     const a = $('#adm'); a.className = '';
-    if (S.tab==='search') S.allE = await API.allEntries();
+    if (S.tab==='search') { S.allE = await API.allEntries(); S.allF = await API.allForums(); }
+    if (S.tab==='forums') S.forums = await API.forumsForMonth(S.month);
     if (S.tab==='admins') S.admins = await API.listAdmins();
-    ({overview:tabOverview, log:tabLog, daees:tabDaees, sups:tabSups, search:tabSearch, types:tabTypes, admins:tabAdmins, settings:tabSettings})[S.tab](a);
+    ({overview:tabOverview, log:tabLog, forums:tabForums, daees:tabDaees, sups:tabSups, search:tabSearch, types:tabTypes, admins:tabAdmins, settings:tabSettings})[S.tab](a);
   } catch(e){ $('#adm').innerHTML = `<p class="empty">${esc(errMsg(e))}</p>`; }
 }
 const findE = id => [S._shown, S._log, S.entries, S.allE].map(l=>(l||[]).find(x=>x.id===id)).find(Boolean);
@@ -630,6 +645,75 @@ function tabDaees(a){
     catch(e){ toast(errMsg(e), 1); b.disabled = false; }
   };
 }
+/* ---- الملتقيات الدعوية ---- */
+const findF = id => [S.forums, S.allF].map(l=>(l||[]).find(x=>x.id===id)).find(Boolean);
+const forumMine = f => (f.byUid||f.uid) === S.session.uid;
+const canForum = f => S.session.role==='admin' ? (can('log') || f.uid===S.session.uid) : forumMine(f);
+function forumsTable(list, o={}){
+  if (!list.length) return '<p class="empty">لا توجد ملتقيات مسجّلة في هذا الشهر</p>';
+  return `<div class="tw"><table><thead><tr><th>التاريخ</th>${o.name?'<th>المنطقة</th>':''}<th>عنوان الملتقى</th><th>المكان</th><th>المتحدثون</th><th>الحضور</th><th></th></tr></thead><tbody>${[...list].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0)).map(f=>`<tr><td>${esc(f.date)}<br><small>${dayName(f.date)}</small></td>${o.name?`<td>${esc(f.area||'عام')}<br><small>${esc(f.byName||f.name)}</small></td>`:''}<td>${esc(f.title)}</td><td>${esc(f.place||'')}</td><td>${esc(f.speakers||'')}</td><td>${+f.attendees||0}${(f.photoIds||[]).length?`<br><small>📷 ${f.photoIds.length}</small>`:''}</td>
+  <td style="white-space:nowrap"><button class="mini" data-act="viewForum" data-id="${f.id}">عرض</button>${canForum(f)?`<button class="mini" data-act="editForum" data-id="${f.id}">تعديل</button><button class="mini danger" data-act="delForum" data-id="${f.id}">حذف</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function tabForums(a){
+  const zs = new Set(S.forums.map(f=>f.area).filter(Boolean));
+  a.innerHTML = monthBar('الملتقيات الدعوية — ' + monthName(S.month)) + `<div class="stats"><div class="stat"><b>${S.forums.length}</b><span>عدد الملتقيات</span></div><div class="stat"><b>${S.forums.reduce((s,f)=>s+(+f.attendees||0),0)}</b><span>مجموع الحضور</span></div><div class="stat"><b>${zs.size}</b><span>مناطق أقامت ملتقيات</span></div></div>
+  <section class="card"><div class="toolbar"><h3 style="margin:0">الملتقيات</h3><button class="btn" data-act="addForum">➕ إضافة ملتقى</button></div>${forumsTable(S.forums,{name:true})}</section>`;
+}
+function forumHTML(f, ph){
+  const st = S.settings, row = (k,v) => v ? `<tr><th>${k}</th><td style="white-space:pre-wrap">${esc(v)}</td></tr>` : '';
+  return `<div class="report"><div class="rh"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b><div>${esc(st.dept||'قسم الدعوة والإرشاد')}</div><div class="rl">تقرير ملتقى دعوي</div><h2>${esc(f.title)}</h2></div><table class="rt">${row('اليوم والتاريخ', dayName(f.date)+' '+f.date+(f.time?' — '+f.time:''))}${row('المنطقة', f.area||'عام')}${row('المكان', f.place)}${row('المتحدثون', f.speakers)}${row('عدد الحضور', String(+f.attendees||0))}${row('سجّله', f.byName||f.name)}${row('ملاحظات', f.notes)}</table>${ph===undefined && (f.photoIds||[]).length ? `<div class="rph-load" id="ph-${f.id}">جارٍ تحميل الصور…</div>` : photosHTML(ph).replace('صور الجولة','صور الملتقى')}</div>`;
+}
+function forumForm(f){
+  const adm = S.session.role==='admin', old = (f && f.photoIds)||[]; let pend = [];
+  const zs = adm ? byArea(S.daees.filter(d=>d.active!==false || (f && d.uid===f.uid))) : [];
+  openModal(`<div class="toolbar"><h2>${f?'تعديل الملتقى':'➕ إضافة ملتقى دعوي'}</h2><button type="button" class="mini" data-act="close">إغلاق ✕</button></div><form id="fmForm"><div class="grid-form">
+  <div class="full"><label>عنوان الملتقى</label><input id="fmTitle" required value="${esc(f?f.title:'')}"></div>
+  <div><label>التاريخ</label><input type="date" id="fmDate" required value="${esc(f?f.date:today())}"></div>
+  <div><label>الوقت</label><input type="time" id="fmTime" value="${esc(f?f.time||'':'')}"></div>
+  ${adm?`<div><label>المنطقة</label><select id="fmZone" ${f?'disabled':''}><option value="">عام (المديرية)</option>${zs.map(d=>`<option value="${d.uid}" ${f&&f.uid===d.uid?'selected':''}>${esc(d.area||d.name)}</option>`).join('')}</select></div>`:''}
+  <div><label>المكان</label><input id="fmPlace" value="${esc(f?f.place||'':'')}" placeholder="مثال: مسجد / قاعة / مركز إيواء"></div>
+  <div><label>عدد الحضور</label><input type="number" min="0" id="fmAtt" value="${f?+f.attendees||0:''}"></div>
+  <div class="full"><label>المتحدثون</label><input id="fmSpk" value="${esc(f?f.speakers||'':'')}" placeholder="افصل بين الأسماء بفاصلة"></div>
+  <div class="full"><label>ملاحظات (اختياري)</label><textarea id="fmNotes" rows="3">${esc(f?f.notes||'':'')}</textarea></div></div>
+  ${old.length<3?`<div style="margin-top:12px"><label class="btn ghost" style="display:inline-block;cursor:pointer;color:var(--honey-d);font-size:15px">📷 إضافة صور (حتى ${3-old.length})<input type="file" id="fmPhotos" accept="image/*" multiple hidden></label><div class="rph" id="fmPend" style="margin-top:8px"></div></div>`:''}
+  <div style="margin-top:12px"><button class="btn" id="fmSave">حفظ الملتقى</button></div></form>`);
+  const draw = () => { $('#fmPend').innerHTML = pend.map((p,i)=>`<div style="position:relative;width:110px"><img src="${p}" style="width:110px;height:90px;object-fit:cover;border-radius:8px"><button type="button" class="mini danger" data-i="${i}" style="position:absolute;top:2px;left:2px;margin:0">✕</button></div>`).join(''); };
+  if ($('#fmPhotos')){
+    $('#fmPhotos').onchange = async ev => { const files = [...ev.target.files]; ev.target.value = ''; for (const x of files){ if (old.length+pend.length >= 3){ toast('الحد الأقصى 3 صور لكل ملتقى', 1); break; } try { pend.push(await compressImg(x)); } catch(e){ toast('تعذّر قراءة إحدى الصور', 1); } } if ($('#fmPend')) draw(); };
+    $('#fmPend').onclick = ev => { const b = ev.target.closest('[data-i]'); if (b){ pend.splice(+b.dataset.i,1); draw(); } };
+  }
+  $('#fmForm').onsubmit = async ev => {
+    ev.preventDefault(); if (S.session.preview) return toast('هذه معاينة فقط — الحفظ متاح للمشرف نفسه', 1);
+    const b = $('#fmSave'), date = $('#fmDate').value, title = $('#fmTitle').value.trim(); if (!title) return toast('اكتب عنوان الملتقى', 1);
+    b.disabled = true;
+    try {
+      const me = adm ? adminName(S.session) : S.session.name, z = adm && !f ? S.daees.find(d=>d.uid===$('#fmZone').value) : null;
+      const uid = f ? f.uid : z ? z.uid : S.session.uid, now = Date.now(), ids = pend.map(()=>API.newPhotoId());
+      const data = {title, date, month:date.slice(0,7), time:$('#fmTime').value, place:$('#fmPlace').value.trim(), attendees:Math.max(0,+$('#fmAtt').value||0), speakers:$('#fmSpk').value.trim(), notes:$('#fmNotes').value.trim(), photoIds:[...old,...ids]};
+      const ops = ids.map((pid,i)=>API.savePhoto(pid,{uid, data:pend[i], createdAt:now}));
+      ops.push(f ? API.updateEntry(f.id, data) : API.addEntry({...data, kind:'forum', uid, name:z?z.name:me, area:adm?(z?z.area||'':''):(S.session.area||''), byUid:S.session.uid, byName:me, createdAt:now}));
+      const res = await Promise.race([Promise.all(ops).then(()=>'ok'), new Promise(q=>setTimeout(()=>q('queued'), navigator.onLine ? 6000 : 300))]);
+      toast(res==='ok' ? 'تم حفظ الملتقى ✔' : 'حُفظ على جهازك ✔ وسيُرفع تلقائياً عند عودة الإنترنت');
+      $('#modalBody').innerHTML = ''; closeModal(); S.month = data.month;
+      if (adm) renderAdmin(); else { $('#mPick').value = S.month; loadDaee(); }
+    } catch(e){ toast(errMsg(e), 1); b.disabled = false; }
+  };
+}
+async function forumAct(act, id){
+  if (act === 'addForum') return forumForm();
+  const f = findF(id); if (!f) return;
+  if (act === 'editForum') return forumForm(f);
+  if (act === 'viewForum'){
+    openModal(`<div class="toolbar"><button class="btn" data-act="printForum" data-id="${id}">طباعة / PDF</button><button class="mini" data-act="close">إغلاق ✕</button></div>${forumHTML(f)}`);
+    if ((f.photoIds||[]).length){ const ph = await loadPhotos(f), box = document.getElementById('ph-'+id); if (box) box.outerHTML = photosHTML(ph).replace('صور الجولة','صور الملتقى') || '<p class="rph-load">تعذّر تحميل الصور</p>'; }
+    return;
+  }
+  if (act === 'printForum') return printEntries([f]);
+  if (S.session.preview) return toast('هذه معاينة فقط', 1);
+  if (!confirm('حذف هذا الملتقى؟')) return;
+  await API.deleteEntry(id); for (const pid of f.photoIds||[]) { try { await API.deletePhoto(pid); } catch(e){} }
+  toast('تم الحذف'); S.session.role==='admin' ? renderAdmin() : loadDaee();
+}
 /* ---- مشرفو المناطق والبحث ---- */
 const norm = t => String(t ?? '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,' ').trim();
 function hit(q, ...fields){ const t = norm(fields.flat().filter(Boolean).join(' ')), t2 = t.replace(/ /g,''); return norm(q).split(' ').every(w => t.includes(w)) || t2.includes(norm(q).replace(/ /g,'')); }
@@ -650,19 +734,21 @@ function tabSups(a){
   $('#supQ').oninput = draw; draw();
 }
 function tabSearch(a){
-  a.innerHTML = `<div class="toolbar"><h2>البحث</h2></div><section class="card"><input type="search" id="gQ" value="${esc(S.q||'')}" placeholder="🔍 اكتب اسم مشرف أو واعظ أو منطقة أو جولة أو مكان" aria-label="بحث"><p style="color:var(--muted);font-size:13px;margin:8px 0 0">يبحث في المشرفين والوعّاظ وجميع الجولات في كل الشهور.</p></section><div id="gR"></div>`;
+  a.innerHTML = `<div class="toolbar"><h2>البحث</h2></div><section class="card"><input type="search" id="gQ" value="${esc(S.q||'')}" placeholder="🔍 اكتب اسم مشرف أو واعظ أو منطقة أو جولة أو مكان" aria-label="بحث"><p style="color:var(--muted);font-size:13px;margin:8px 0 0">يبحث في المشرفين والوعّاظ وجميع الجولات والملتقيات في كل الشهور.</p></section><div id="gR"></div>`;
   const draw = () => {
     const q = S.q = $('#gQ').value, R = $('#gR');
     if (norm(q).length < 2){ R.innerHTML = ''; return; }
     const sups = byArea(S.daees).filter(d=>hit(q, d.name, d.area, d.username, d.phone));
     const adm = can('admins') ? (S.admins||[]).filter(d=>hit(q, d.name, d.title, d.username, d.phone)) : [];
     const staff = byArea(S.daees).flatMap(d=>(d.staff||[]).filter(n=>hit(q,n)).map(n=>({n,d})));
-    const tours = S.allE.filter(e=>hit(q, e.title, e.area, e.name, e.placeType, e.place, e.category, e.notes, e.date)).sort((x,y)=>(y.date||'').localeCompare(x.date||''));
+    const tours = S.allE.filter(e=>hit(q, e.title, e.area, e.name, e.placeType, e.place, e.category, e.notes, e.date) || [...(e.present||[]),...(e.absentU||[]),...(e.absentE||[])].some(n=>hit(q,n))).sort((x,y)=>(y.date||'').localeCompare(x.date||''));
+    const forums = (S.allF||[]).filter(f=>hit(q, f.title, f.area||'عام', f.name, f.byName, f.place, f.speakers, f.notes, f.date));
     const cnt = (n,d,k) => S.allE.filter(e=>e.uid===d.uid && (e[k]||[]).includes(n)).length;
     R.innerHTML = (sups.length ? `<section class="card"><h3>مشرفو المناطق (${sups.length})</h3><div class="sups">${sups.map(supCard).join('')}</div></section>` : '')
       + (adm.length ? `<section class="card"><h3>المشرفون (${adm.length})</h3>${adm.map(d=>`<div><b>${esc(d.name)}</b> <small style="color:var(--muted)">${esc(adminTitle(d))}</small></div>`).join('')}</section>` : '')
       + (staff.length ? `<section class="card"><h3>الوعّاظ (${staff.length})</h3><div class="tw"><table><thead><tr><th>الواعظ</th><th>المنطقة</th><th>المشرف</th><th>حضر</th><th>غاب بدون عذر</th><th>غاب بعذر</th></tr></thead><tbody>${staff.map(({n,d})=>`<tr><td>${esc(n)}</td><td>${esc(d.area||'')}</td><td>${esc(d.name)}</td><td>${cnt(n,d,'present')}</td><td>${cnt(n,d,'absentU')}</td><td>${cnt(n,d,'absentE')}</td></tr>`).join('')}</tbody></table></div></section>` : '')
       + (tours.length ? `<section class="card"><h3>الجولات (${tours.length})</h3>${tours.length>100?'<p style="color:var(--muted);font-size:13px">تظهر أحدث 100 جولة؛ زد كلمة لتضييق البحث.</p>':''}${entriesTable(tours.slice(0,100),{name:true})}</section>` : '')
+      + (forums.length ? `<section class="card"><h3>الملتقيات الدعوية (${forums.length})</h3>${forumsTable(forums,{name:true})}</section>` : '')
       || '<section class="card"><p class="empty">لا نتائج مطابقة</p></section>';
   };
   $('#gQ').oninput = draw; draw(); $('#gQ').focus();
@@ -764,7 +850,7 @@ function startPreviewAdmin(uid){
   S.session = {...a, role:'admin', owner:false, preview:true}; S.tab = 'overview';
   enter(S.session); $('#whoRole').textContent = 'معاينة: ' + adminTitle(S.session); window.scrollTo(0,0);
 }
-const PV_OK = new Set(['tab','month','fD','fT','goSec','endPreview','help','theme','install','close','showDaee','viewEntry','zoomImg','printEntry','printAll','csv','backup','backupPdf','backupWord','shareLink','copyLink','pickDay']);
+const PV_OK = new Set(['tab','month','fD','fT','goSec','endPreview','help','theme','install','close','showDaee','viewEntry','viewForum','printForum','zoomImg','printEntry','printAll','csv','backup','backupPdf','backupWord','shareLink','copyLink','pickDay']);
 const pvBlock = e => { const s = S.session; if (!s || !s.preview || s.role !== 'admin') return false;
   if (e.type === 'submit'){ e.preventDefault(); e.stopImmediatePropagation(); toast('هذه معاينة فقط — التعديل معطّل', 1); return true; }
   const el = e.target.closest && e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || PV_OK.has(el.dataset.act)) return false;
@@ -813,6 +899,7 @@ document.addEventListener('click', async e => {
       <p style="color:var(--muted);font-size:13px;margin-top:12px">تسجيل الدخول يبقى محفوظاً داخل التطبيق، فلا تحتاج كتابة كلمة المرور كل مرة.</p></div>`);
       return;
     }
+    if (/^(add|edit|view|print|del)Forum$/.test(act)){ await forumAct(act, id); return; }
     if (act === 'help'){ openModal(helpHTML()); return; }
     if (act === 'theme'){ toggleTheme(); return; }
     if (act === 'preview'){ startPreview(id); return; }
@@ -946,8 +1033,8 @@ document.addEventListener('click', async e => {
     else if (act === 'backupWord' || act === 'backupPdf'){
       el.disabled = true;
       try {
-        const [daees, entries] = await Promise.all([API.listDaees(), API.allEntries()]);
-        const html = backupHTML(daees, entries);
+        const [daees, entries, forums] = await Promise.all([API.listDaees(), API.allEntries(), API.allForums()]);
+        const html = backupHTML(daees, entries, forums);
         if (act === 'backupWord'){
           const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="ar" dir="rtl"><head><meta charset="utf-8"><title>نسخة احتياطية</title><style>${BK_CSS}</style></head><body dir="rtl">${html}</body></html>`;
           download('نسخة-احتياطية-الجولات-الدعوية-' + today() + '.doc', '\ufeff' + doc, 'application/msword');
@@ -959,8 +1046,8 @@ document.addEventListener('click', async e => {
       } finally { el.disabled = false; }
     }
     else if (act === 'backup'){
-      const [daees, entries] = await Promise.all([API.listDaees(), API.allEntries()]); const types = [];
-      download('نسخة-احتياطية-' + today() + '.json', JSON.stringify({exportedAt:new Date().toISOString(), settings:S.settings, types, daees, entries}, null, 2), 'application/json');
+      const [daees, entries, forums] = await Promise.all([API.listDaees(), API.allEntries(), API.allForums()]); const types = [];
+      download('نسخة-احتياطية-' + today() + '.json', JSON.stringify({exportedAt:new Date().toISOString(), settings:S.settings, types, daees, entries, forums}, null, 2), 'application/json');
     }
   } catch(err){ toast(errMsg(err), 1); }
 });
