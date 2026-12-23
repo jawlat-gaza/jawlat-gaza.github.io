@@ -630,7 +630,7 @@ function tabDaees(a){
   <div><label>اسم مشرف المنطقة</label><input id="nName" required></div>
   <div><label>اسم المستخدم (إنجليزي)</label><input id="nUser" dir="ltr" required placeholder="ahmad.ali"></div>
   <div><label>كلمة المرور</label><input id="nPass" dir="ltr" value="${genPass()}" required></div>
-  <div><label>رقم الجوال (واتساب)</label><input id="nPhone" dir="ltr" placeholder="059xxxxxxx"></div>
+  <div><label>رقم الجوال (واتساب)</label><input id="nPhone" dir="ltr" placeholder="059xxxxxxx / 97259xxxxxxx"></div>
   <div><button class="btn">إضافة</button></div></form></section>
   <section class="card"><h3>المناطق (${list.length})</h3>${list.length ? `<div class="tw"><table><thead><tr><th>المنطقة</th><th>المشرف</th><th>اسم المستخدم</th><th>الجوال</th><th>الوعّاظ</th><th>إنجاز ${monthName(S.month)}</th><th>إجراءات</th></tr></thead><tbody>
   ${list.map(d=>{const p=progressFor(S.entries.filter(e=>e.uid===d.uid),S.types).overall; return `<tr class="${d.active===false?'off':''}"><td>${esc(d.area||'')}${d.active===false?' <small>(موقوف)</small>':''}</td><td>${esc(d.name)}</td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td><td>${(d.staff||[]).length}</td><td class="${pCls(p)}">${p}%</td>
@@ -717,7 +717,8 @@ async function forumAct(act, id){
 /* ---- مشرفو المناطق والبحث ---- */
 const norm = t => String(t ?? '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,' ').trim();
 function hit(q, ...fields){ const t = norm(fields.flat().filter(Boolean).join(' ')), t2 = t.replace(/ /g,''); return norm(q).split(' ').every(w => t.includes(w)) || t2.includes(norm(q).replace(/ /g,'')); }
-const waNum = p => { let n = String(p||'').replace(/\D/g,'').replace(/^00/,''); if (n.startsWith('0')) n = '970' + n.slice(1); return n; };
+// رقم واتساب: إن كُتبت المقدمة (970 أو 972) بأي شكل تبقى كما هي، وإن كُتب الرقم محلياً (059…) تُضاف 970
+const waNum = p => { let n = String(p||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,''); const m = n.match(/^0*(970|972)0*(\d{8,9})$/); if (m) return m[1] + m[2]; if (n.startsWith('00')) return n.slice(2); if (/^0?5\d{8}$/.test(n)) return '970' + n.replace(/^0/,''); return n; };
 function supCard(d){
   const es = S.entries.filter(e=>e.uid===d.uid), p = progressFor(es,S.types).overall, off = d.active===false, n = waNum(d.phone);
   return `<div class="sup ${off?'off':''}"><div class="sup-h"><span class="av">${esc((d.name||'؟').trim()[0]||'؟')}</span><div><b>${esc(d.name)}</b><small>منطقة ${esc(d.area||'—')}${off?' (موقوف)':''}</small></div></div>
@@ -778,7 +779,7 @@ function tabAdmins(a){
   <div><label>الصفة</label><input id="aTitle" placeholder="مثال: رئيس قسم الدعوة والإرشاد"></div>
   <div><label>اسم المستخدم (إنجليزي)</label><input id="aUser" dir="ltr" required placeholder="supervisor"></div>
   <div><label>كلمة المرور</label><input id="aPass" dir="ltr" value="${genPass()}" required></div>
-  <div><label>رقم الجوال (واتساب)</label><input id="aPhone" dir="ltr" placeholder="059xxxxxxx"></div></div>
+  <div><label>رقم الجوال (واتساب)</label><input id="aPhone" dir="ltr" placeholder="059xxxxxxx / 97259xxxxxxx"></div></div>
   <div style="margin-top:12px"><b style="font-size:14px">الصلاحيات</b>${boxes('ap_')}</div>
   <div style="margin-top:10px"><button class="btn">إضافة</button></div></form></section>
   <section class="card"><h3>مشرفو الإدارة (${list.length + (S.session.owner?1:0)})</h3><div class="tw"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>الصلاحيات</th><th>إجراءات</th></tr></thead><tbody>
@@ -926,7 +927,7 @@ document.addEventListener('click', async e => {
       const d = S.daees.find(x=>x.uid===id), c = (await API.getCreds())[id] || {username:d.username,password:'(غير محفوظة)'};
       const msg = `السلام عليكم ورحمة الله\nالأخ ${d.name} — مشرف منطقة ${d.area||''}\nرابط منصة ${S.settings.title||'الجولات الدعوية'}:\n${siteLink()}\nاسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}`;
       if (act === 'copy'){ try { await navigator.clipboard.writeText(msg); toast('تم النسخ ✔'); } catch(err){ prompt('انسخ النص:', msg); } }
-      else { let ph = String(d.phone||'').replace(/\D/g,''); if (ph.startsWith('0')) ph = '970' + ph.slice(1); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
+      else { const ph = waNum(d.phone); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
     }
     else if (act === 'allMark'){ [...S.marks.keys()].forEach(n=>S.marks.set(n,id)); drawAtt(); }
     else if (act === 'goSec'){ const t = document.getElementById(id); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); document.querySelectorAll('.side button[data-act=goSec]').forEach(b=>b.classList.toggle('on', b===el)); }
@@ -970,7 +971,7 @@ document.addEventListener('click', async e => {
       const d = (S.admins||[]).find(x=>x.uid===id), c = (await API.getCreds())[id] || {username:d.username,password:'(غير محفوظة)'};
       const msg = `السلام عليكم ورحمة الله\nالأخ ${d.name}\nتم إنشاء حسابك مشرفاً للجولات في منصة ${S.settings.title||'الجولات الدعوية'}:\n${siteLink()}\nاسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}`;
       if (act === 'copyA'){ try { await navigator.clipboard.writeText(msg); toast('تم النسخ ✔'); } catch(err){ prompt('انسخ النص:', msg); } }
-      else { let ph = String(d.phone||'').replace(/\D/g,''); if (ph.startsWith('0')) ph = '970' + ph.slice(1); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
+      else { const ph = waNum(d.phone); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
     }
     else if (act === 'editA'){
       const d = (S.admins||[]).find(x=>x.uid===id); const lf = await loginFields(id);
