@@ -138,6 +138,7 @@ footer b{color:var(--honey-d);font-weight:500}
 .pslots{display:flex;gap:6px;flex-wrap:wrap}.pslots label{position:relative}.pslots input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}.pslots span{display:block;border:1px solid var(--line);background:var(--inp);color:var(--brown);border-radius:10px;padding:9px 14px;font-size:14px}.pslots input:checked+span{background:var(--honey);border-color:var(--honey);color:#fff}.pslots input:focus-visible+span{outline:2px solid var(--honey-d);outline-offset:2px}
 .pchk{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;color:var(--brown);cursor:pointer}.pchk input{width:auto}
 .plink{background:none;border:0;padding:0;font-size:15px;text-align:right}.pweek th{text-align:center}.pweek td{font-size:12px;min-width:90px;border-inline-start:1px solid var(--line)}.pweek td div+div{border-top:1px dashed var(--line);margin-top:3px;padding-top:3px}
+#tip{background:var(--soft);border-bottom:1px solid var(--line);color:var(--brown);text-align:center;padding:9px 16px;font-size:15px}#tip b{color:var(--honey-d);font-weight:600}
 .p2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 16px;align-items:start}.pdist{max-height:420px;overflow:auto;padding-inline-end:4px}.pdr{padding:6px 0}.pdr+.pdr{border-top:1px solid var(--line)}.pdh{display:flex;justify-content:space-between;gap:10px}.pdh b{white-space:nowrap;color:var(--honey-d)}.pdr small{color:var(--muted);font-size:12px}
 @media(max-width:700px){.psched th{font-size:12px}.psched tbody th{font-size:12px}.pcell .pchip,.pcell small{display:none}.pcell .pn{display:grid;place-items:center;font-style:normal;font-weight:600;background:var(--honey);color:#fff;border-radius:8px;min-height:36px}.pslots label{flex:1 0 30%}.pslots span{text-align:center;padding:9px 6px}}
 </style>
@@ -151,6 +152,7 @@ footer b{color:var(--honey-d);font-weight:500}
   </div>
 </header>
 <div id="netbar" class="hidden" style="background:#7A4E10;color:#fff;text-align:center;padding:7px 12px;font-size:14px">📴 أنت الآن بدون إنترنت — تقدر تسجّل الأنشطة عادي، وتُرفع تلقائياً عند عودة الاتصال</div>
+<div id="tip" class="hidden"></div>
 <main id="main"><div class="loading">جارٍ التحميل…</div></main>
 <footer>جميع الحقوق محفوظة © <span id="yr"></span> — <span class="tDept">قسم الدعوة والإرشاد</span><br>إعداد <b>أ. أنس حسام عكيلة</b></footer>
 <div id="modal" class="modal hidden"><div class="box" id="modalBody"></div></div>
@@ -359,8 +361,8 @@ function logoHTML(){ const src = /^data:image\/(png|jpeg|webp);base64,/.test(S.s
 const siteTitle = () => { const t = S.settings.title; return t && t !== 'الجولات الدعوية' ? t : 'قسم الدعوة والإرشاد'; };
 function applyTitle(){
   const st = S.settings, title = siteTitle(), dept = st.dept || 'قسم الدعوة والإرشاد';
-  const dir = st.directorate || 'مديرية أوقاف غزة', sub = dept === title ? dir : dept + ' — ' + dir;
-  document.title = title + ' — ' + (dept === title ? dir : dept);
+  const dir = st.directorate || 'مديرية أوقاف غزة', sub = dept.startsWith(title) ? dir : dept + ' — ' + dir;
+  document.title = title + ' — ' + (dept.startsWith(title) ? dir : dept);
   document.querySelectorAll('.tTitle').forEach(x=>x.textContent=title);
   document.querySelectorAll('.tSub').forEach(x=>x.textContent=sub);
   document.querySelectorAll('.tDept').forEach(x=>x.textContent=dept);
@@ -487,6 +489,7 @@ function helpHTML(){
 
 /* ============ الدخول ============ */
 function showLogin(){
+  $('#tip').classList.add('hidden');
   $('#hdr').classList.add('hidden');
   $('#main').innerHTML = `<div class="card login"><div class="login-tools"><button class="hbtn" data-act="help" title="مساعدة">؟</button><button class="hbtn themeBtn" data-act="theme" title="الوضع المظلم / المضيء">🌙</button></div><span class="logoSlot"></span><h2 class="tTitle">قسم الدعوة والإرشاد</h2><div class="tSub" style="color:var(--muted)">مديرية أوقاف غزة</div>
   <form id="loginForm"><div><label>اسم المستخدم</label><input id="lu" autocomplete="username" dir="ltr" required></div>
@@ -504,7 +507,11 @@ function showLogin(){
 }
 function adminName(s){ return s.owner ? (S.settings.ownerName || 'المشرف العام') : s.name; }
 function adminTitle(s){ return s.owner ? (S.settings.ownerTitle || 'مدير النظام') : (s.title || roleName(s)); }
+/* نصيحة اليوم للداعية: سطر واحد يتغيّر كل يوم */
+const TIPS = ['أخلص نيتك قبل أن تبدأ، فبركة الكلمة من صدق صاحبها.','ابدأ بالسلام والابتسامة قبل الموعظة.','كن قدوة بفعلك قبل قولك.','أوجز؛ فالموعظة القصيرة أثبت في القلوب.','حضّر درسك جيداً، ولو كان خمس دقائق.','خاطب الناس بما يفهمون، وعلى قدر أحوالهم.','ارفق بمن تدعوه، فالرفق يفتح ما لا تفتحه الشدة.','تثبّت من الحديث قبل أن ترويه.','استمع للناس أكثر مما تتكلم.','اختر الوقت المناسب، ولا تُثقل على متعب أو مشغول.','ادعُ لمن تدعوهم بأسمائهم في سجودك.','قل «لا أعلم» فيما لا تعلم، ولا تفتِ بغير علم.','بشّر الناس وافتح لهم باب الأمل، خاصة في الشدة.','انصح سراً، ولا تُحرج أحداً أمام الناس.','ركّز على فكرة واحدة واضحة في كل لقاء.','اصبر على النتائج، فعليك البلاغ والهداية من الله.','اجعل لك ورداً من القرآن لا تتركه مهما انشغلت.','تفقّد المرضى والمحتاجين، فالمواساة دعوة صامتة.','ابتعد عن الجدال، وإن كنت محقاً.','اختم لقاءك بعمل يسير يطبّقه الناس اليوم.','اقترب من الشباب، واسألهم عن أحوالهم قبل نصحهم.','تعاون مع إخوانك الدعاة، فالعمل الجماعي أبقى أثراً.','راجع نفسك بعد كل درس: ما الذي أحسنته وما الذي أحسّنه؟','اشكر من أعانك، ولو بكلمة.','احفظ وقت الناس: ابدأ في الموعد وانتهِ في الموعد.','اجعل للأطفال نصيباً من كلامك وابتسامتك.','لا تستصغر كلمة طيبة، فقد تغيّر حياة إنسان.','اربط موعظتك بواقع الناس وحاجاتهم.'];
+function showTip(){ const L = (S.settings.tips && S.settings.tips.length) ? S.settings.tips : TIPS, n = Math.floor(Date.parse(today()) / 864e5), t = $('#tip'); t.innerHTML = '💡 <b>نصيحة اليوم للداعية:</b> ' + esc(L[n % L.length]); t.classList.remove('hidden'); }
 function enter(s){
+  showTip();
   S.session = s; $('#hdr').classList.remove('hidden');
   $('#whoName').textContent = s.role==='admin' ? adminName(s) : s.name; $('#whoRole').textContent = s.role!=='admin' ? (s.title || specName(s)) : adminTitle(s);
   applyTitle(); syncTheme();
@@ -925,6 +932,7 @@ function tabSettings(a){
   <div class="full"><label>الأماكن (مكان في كل سطر)</label><textarea id="sPlaces" rows="6">${esc(placesList().join('\n'))}</textarea></div>
   <div><label>هدف كل داعية من البرامج في الشهر (0 = بلا هدف)</label><input id="sGD" type="number" min="0" value="${goalOf('daee')}"></div><div><label>هدف كل مسجد من البرامج في الشهر (0 = بلا هدف)</label><input id="sGM" type="number" min="0" value="${goalOf('mosque')}"></div>
   <div class="full"><label>أنواع البرامج الدعوية (نوع في كل سطر)</label><textarea id="sPT" rows="6">${esc(((st.progTypes&&st.progTypes.length)?st.progTypes:PROG_TYPES).join('\n'))}</textarea></div>
+  <div class="full"><label>نصائح الداعية (نصيحة في كل سطر، تظهر واحدة كل يوم أعلى الصفحة)</label><textarea id="sTips" rows="6">${esc(((st.tips&&st.tips.length)?st.tips:TIPS).join('\n'))}</textarea></div>
   <div class="full"><label>المساجد (مسجد في كل سطر، تظهر كاقتراحات عند التسجيل)</label><textarea id="sMos" rows="6">${esc((st.mosques||[]).join('\n'))}</textarea></div>
   <div><button class="btn">حفظ</button></div></form>
   <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--line);padding-top:14px"><span class="logoSlot"></span><div><b>شعار الموقع</b><div style="color:var(--muted);font-size:13px">يظهر في أعلى الصفحات وصفحة الدخول</div></div><label class="btn ghost" style="cursor:pointer;color:var(--honey-d);font-size:15px">🖼 تغيير الشعار<input type="file" id="logoIn" accept="image/*" hidden></label>${S.settings.logo?'<button class="btn ghost" data-act="logoReset">الشعار الأصلي</button>':''}</div></section>
@@ -941,7 +949,7 @@ function tabSettings(a){
   };
   $('#sForm').onsubmit = async ev => {
     ev.preventDefault();
-    const s = {title:$('#sTitle').value.trim(), dept:$('#sDept').value.trim(), directorate:$('#sDir').value.trim(), targets:Object.fromEntries(SECS.map(x=>[x.id, x.id==='prog' ? Math.max(0, +$('#sT_prog').value || 0) : Math.max(1, +$('#sT_'+x.id).value || x.def)])), places:$('#sPlaces').value.split('\n').map(x=>x.trim()).filter(Boolean), progTypes:uniq($('#sPT').value.split('\n')), mosques:uniq($('#sMos').value.split('\n')), progGoals:{daee:Math.max(0,+$('#sGD').value||0), mosque:Math.max(0,+$('#sGM').value||0)}};
+    const s = {title:$('#sTitle').value.trim(), dept:$('#sDept').value.trim(), directorate:$('#sDir').value.trim(), targets:Object.fromEntries(SECS.map(x=>[x.id, x.id==='prog' ? Math.max(0, +$('#sT_prog').value || 0) : Math.max(1, +$('#sT_'+x.id).value || x.def)])), places:$('#sPlaces').value.split('\n').map(x=>x.trim()).filter(Boolean), tips:uniq($('#sTips').value.split('\n')), progTypes:uniq($('#sPT').value.split('\n')), mosques:uniq($('#sMos').value.split('\n')), progGoals:{daee:Math.max(0,+$('#sGD').value||0), mosque:Math.max(0,+$('#sGM').value||0)}};
     if ($('#sOwnerName')){ s.ownerName = $('#sOwnerName').value.trim(); s.ownerTitle = $('#sOwnerTitle').value.trim(); }
     s.target = s.targets.tour;
     try { await API.saveSettings(s); Object.assign(S.settings, s); applyTitle(); enter(S.session); toast('تم الحفظ ✔'); } catch(e){ toast(errMsg(e), 1); }
