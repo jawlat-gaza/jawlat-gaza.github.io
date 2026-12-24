@@ -115,7 +115,6 @@ footer b{color:var(--honey-d);font-weight:500}
 .adm-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:-6px 0 16px}.adm-tools select{width:auto;min-width:200px}
 .help h3{margin:14px 0 6px}.help ul{margin:0;padding-inline-start:20px}.help li{margin-bottom:4px}
 @media(max-width:600px){.att .tg{width:100%}.att .tg button{flex:1}.allbtns button{flex:1}}
-.sups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}.sup{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--inp)}.sup-h{display:flex;gap:10px;align-items:center}.sup-h b,.sup-h small{display:block}.sup-h small{color:var(--honey-d)}.av{width:42px;height:42px;border-radius:50%;background:var(--soft);color:var(--honey-d);display:grid;place-items:center;font-family:Alexandria;font-size:18px;flex:none}.sup-i{display:grid;gap:2px;font-size:13px;color:var(--muted);margin:10px 0 6px}
 .shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:18px;align-items:start}
 .side{position:sticky;top:92px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:3px}
 .side button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:0;background:none;color:var(--brown);cursor:pointer;text-align:right;font-size:15px;width:100%}
@@ -128,6 +127,7 @@ footer b{color:var(--honey-d);font-weight:500}
 .allbtns{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}.allbtns button{flex:1;min-width:140px;padding:10px;border-radius:10px;cursor:pointer;font-size:15px;font-weight:600;background:var(--card)}
 .allbtns .ap{border:1.5px solid var(--ok);color:var(--ok)}.allbtns .aa{border:1.5px solid var(--bad);color:var(--bad)}.allbtns .ap:hover{background:var(--okbg)}.allbtns .aa:hover{background:var(--soft)}
 @media(max-width:600px){.who .nm{display:none}.brand small{display:none}.ring{margin:auto}.brand b{font-size:16px}}
+.secbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.secbar button{flex:1;min-width:150px;padding:12px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--brown);font:inherit;font-weight:600;cursor:pointer}.secbar button.on{background:var(--honey);border-color:var(--honey);color:#fff;box-shadow:0 4px 14px rgba(201,138,30,.25)}
 </style>
 <style id="rcss"></style>
 </head>
@@ -140,7 +140,7 @@ footer b{color:var(--honey-d);font-weight:500}
 </header>
 <div id="netbar" class="hidden" style="background:#7A4E10;color:#fff;text-align:center;padding:7px 12px;font-size:14px">📴 أنت الآن بدون إنترنت — تقدر تسجّل الجولات عادي، وتُرفع تلقائياً عند عودة الاتصال</div>
 <main id="main"><div class="loading">جارٍ التحميل…</div></main>
-<footer>جميع الحقوق محفوظة © <span id="yr"></span> — <span class="tDept">قسم الدعوة والإرشاد</span><br><span style="font-size:11.5px">إعداد <b>أ. أنس حسام عكيلة</b></span></footer>
+<footer>جميع الحقوق محفوظة © <span id="yr"></span> — <span class="tDept">قسم الدعوة والإرشاد</span><br>إعداد <b>أ. أنس حسام عكيلة</b></footer>
 <div id="modal" class="modal hidden"><div class="box" id="modalBody"></div></div>
 <div id="toast" class="hidden"></div>
 
@@ -180,7 +180,7 @@ const genPass = () => String(Math.floor(100000 + Math.random()*900000));
 function toast(msg, bad){ const t=$('#toast'); t.textContent=msg; t.className=bad?'bad':''; clearTimeout(t._h); t._h=setTimeout(()=>t.className='hidden',2800); }
 function openModal(html){ $('#modalBody').innerHTML = html; $('#modal').classList.remove('hidden'); }
 function closeModal(){ $('#modal').classList.add('hidden'); }
-$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !$('#fmForm')) closeModal(); });
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 function errMsg(e){
   const c = (e && (e.code || e.message)) || '';
   if (/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)) return 'اسم المستخدم أو كلمة المرور غير صحيحة';
@@ -263,25 +263,21 @@ const FB = {
   },
   updateAdmin(uid,data){ return this.db.collection('admins').doc(uid).set(data,{merge:true}); },
   async listDaees(){ const q = await this.db.collection('users').get(); return q.docs.map(d=>({uid:d.id,...d.data()})); },
-  async createDaee({name,username,password,phone,area,staff}){
+  async createDaee({name,username,password,phone,area,staff,secs}){
     const uid = await this.newAuthUser(username,password);
-    await this.db.collection('users').doc(uid).set({name,username,phone,area,staff:staff||[],active:true,createdAt:Date.now()});
+    await this.db.collection('users').doc(uid).set({name,username,phone,area,staff:staff||[],secs:secs||['tour'],active:true,createdAt:Date.now()});
     await this.db.collection('creds').doc(uid).set({username,password});
   },
   updateDaee(uid,data){ return this.db.collection('users').doc(uid).set(data,{merge:true}); },
   async getCreds(){ const q = await this.db.collection('creds').get(); const m={}; q.docs.forEach(d=>m[d.id]=d.data()); return m; },
   async entriesForUser(uid){ const q = await this.db.collection('entries').where('uid','==',uid).get(); return q.docs.map(d=>({id:d.id,...d.data()})); },
-  async entriesForMonth(m){ const q = await this.db.collection('entries').where('month','==',m).get(); return q.docs.map(d=>({id:d.id,...d.data()})); },
-  async allEntries(){ const q = await this.db.collection('entries').get(); return q.docs.map(d=>({id:d.id,...d.data()})); },
+  async entriesForMonth(m, sec){ const q = await this.db.collection('entries').where('month','==',m).where('typeId','==',sec||'tour').get(); return q.docs.map(d=>({id:d.id,...d.data()})); },
+  async allEntries(secs){ const out = []; for (const sc of (secs||['tour'])){ const q = await this.db.collection('entries').where('typeId','==',sc).get(); q.docs.forEach(d=>out.push({id:d.id,...d.data()})); } return out; },
   addEntry(e){ return this.db.collection('entries').add(e); },
   newPhotoId(){ return this.db.collection('photos').doc().id; },
   savePhoto(id, d){ return this.db.collection('photos').doc(id).set(d); },
   async getPhoto(id){ const d = await this.db.collection('photos').doc(id).get(); return d.exists ? d.data().data : null; },
   deletePhoto(id){ return this.db.collection('photos').doc(id).delete(); },
-  async touchSeen(uid,data){ const c = this.db.collection('entries'), d = {...data, kind:'seen', uid};
-    try { await c.doc('seen_'+uid).set(d,{merge:true}); } catch(e){ await c.doc('seen_'+uid+'_'+data.start).set(d); } },
-  async listSeen(){ const q = await this.db.collection('entries').where('kind','==','seen').get(); return q.docs.map(d=>d.data()); },
-  updateEntry(id,data){ return this.db.collection('entries').doc(id).update(data); },
   deleteEntry(id){ return this.db.collection('entries').doc(id).delete(); }
 };
 
@@ -294,9 +290,9 @@ const Demo = {
       admins:[],
       users:[{uid:'u1',username:'ahmad',password:'123456',name:n,phone:'0590000000',area:'منطقة تجريبية',staff:['واعظ أول','واعظ ثانٍ','واعظ ثالث'],active:true}],
       types:[{id:'t1',name:'درس في المسجد',unit:'درس',target:8,order:1},{id:'t2',name:'جولة دعوية',unit:'جولة',target:4,order:2},{id:'t3',name:'زيارة دعوية',unit:'زيارة',target:6,order:3},{id:'t4',name:'خطبة جمعة',unit:'خطبة',target:4,order:4}],
-      entries:[{id:'e1',uid:'u1',name:n,typeId:'t1',typeName:'درس في المسجد',date:m+'-03',month:m,count:3,place:'مسجد الهدى',notes:'',createdAt:1},
-               {id:'e2',uid:'u1',name:n,typeId:'t2',typeName:'جولة دعوية',date:m+'-07',month:m,count:2,place:'حي النصر',notes:'',createdAt:2},
-               {id:'e3',uid:'u1',name:n,typeId:'t3',typeName:'زيارة دعوية',date:m+'-10',month:m,count:6,place:'',notes:'زيارة مرضى',createdAt:3}] };
+      entries:[{id:'e1',uid:'u1',name:n,typeId:'tour',typeName:'جولة دعوية',date:m+'-03',month:m,count:3,place:'مسجد الهدى',notes:'',createdAt:1},
+               {id:'e2',uid:'u1',name:n,typeId:'tour',typeName:'جولة دعوية',date:m+'-07',month:m,count:2,place:'حي النصر',notes:'',createdAt:2},
+               {id:'e3',uid:'u1',name:n,typeId:'meet',typeName:'ملتقى دعوي',date:m+'-10',month:m,count:6,place:'',notes:'زيارة مرضى',createdAt:3}] };
   },
   load(){ if (this.mem) return this.mem; let d=null; try { d = JSON.parse(localStorage.getItem(this.key)); } catch(e){} this.mem = d || this.seed(); return this.mem; },
   save(){ try { localStorage.setItem(this.key, JSON.stringify(this.mem)); } catch(e){} },
@@ -333,27 +329,18 @@ const Demo = {
   },
   async getCreds(){ const m={}; [...this.load().users, ...(this.load().admins||[])].forEach(x=>m[x.uid]={username:x.username,password:x.password}); return m; },
   async entriesForUser(uid){ return this.load().entries.filter(e=>e.uid===uid).map(e=>({...e})); },
-  async entriesForMonth(m){ return this.load().entries.filter(e=>e.month===m).map(e=>({...e})); },
-  async allEntries(){ return this.load().entries.map(e=>({...e})); },
+  async entriesForMonth(m, sec){ return this.load().entries.filter(e=>e.month===m && (e.typeId||'tour')===(sec||'tour')).map(e=>({...e})); },
+  async allEntries(secs){ secs = secs||['tour']; return this.load().entries.filter(e=>secs.includes(e.typeId||'tour')).map(e=>({...e})); },
   async addEntry(e){ this.load().entries.push({...e,id:uid36()}); this.save(); },
   newPhotoId(){ return uid36(); },
   async savePhoto(id, d){ const x=this.load(); x.photos=x.photos||{}; x.photos[id]=d; this.save(); },
   async getPhoto(id){ const p=(this.load().photos||{})[id]; return p ? p.data : null; },
   async deletePhoto(id){ const x=this.load(); if (x.photos) delete x.photos[id]; this.save(); },
-  async touchSeen(uid,data){ const e = this.load().entries, x = e.find(x=>x.kind==='seen'&&x.uid===uid); x ? Object.assign(x,data) : e.push({...data,kind:'seen',uid,id:'seen_'+uid}); this.save(); },
-  async listSeen(){ return this.load().entries.filter(e=>e.kind==='seen').map(e=>({...e})); },
-  async updateEntry(id,data){ Object.assign(this.load().entries.find(x=>x.id===id)||{}, data); this.save(); },
   async deleteEntry(id){ const d=this.load(); d.entries = d.entries.filter(x=>x.id!==id); this.save(); }
 };
 
 const API = DEMO ? Demo : FB;
-// الملتقيات محفوظة مع الجولات بعلامة kind:'forum' (فلا تحتاج قواعد جديدة)، وتُفصل هنا حتى لا تدخل في حساب الجولات
-for (const [k,fk] of [['entriesForUser','forumsForUser'],['entriesForMonth','forumsForMonth'],['allEntries','allForums']]){
-  const raw = API[k].bind(API);
-  API[k] = async a => (await raw(a)).filter(e=>!e.kind);
-  API[fk] = async a => (await raw(a)).filter(e=>e.kind==='forum');
-}
-const S = { session:null, settings:{}, types:[], month:thisMonth(), tab:'overview', daees:[], entries:[], filterD:'', filterT:'' };
+const S = { session:null, settings:{}, types:[], month:thisMonth(), tab:'overview', daees:[], entries:[], filterD:'', filterT:'', sec:'tour' };
 
 /* ============ عناصر مشتركة ============ */
 function logoHTML(){ const src = /^data:image\/(png|jpeg|webp);base64,/.test(S.settings.logo||'') ? S.settings.logo : 'logo.png'; return `<img class="logo" src="${src}" alt="الشعار" onerror="this.outerHTML='<span class=&quot;logo-fb&quot;>د</span>'">`; }
@@ -366,10 +353,22 @@ function applyTitle(){
   document.querySelectorAll('.tDept').forEach(x=>x.textContent=dept);
   document.querySelectorAll('.logoSlot').forEach(x=>x.innerHTML=logoHTML());
 }
-function tourTypes(){ return [{id:'tour', name:'الجولات الدعوية', unit:'جولة', target:+(S.settings.target)||4}]; }
-function typeName(e){ return 'جولة دعوية'; }
+const SECS = [
+  {id:'tour', name:'الجولات الدعوية', one:'جولة', the:'الجولة', pl:'الجولات', single:'جولة دعوية', ic:'🚶', def:4},
+  {id:'meet', name:'الملتقيات الدعوية', one:'ملتقى', the:'الملتقى', pl:'الملتقيات', single:'ملتقى دعوي', ic:'🤝', def:2},
+  {id:'prog', name:'البرامج الدعوية', one:'برنامج', the:'البرنامج', pl:'البرامج', single:'برنامج دعوي', ic:'📚', def:1}];
+const secOf = id => SECS.find(x=>x.id===(id||'tour')) || SECS[0];
+const SC = () => secOf(S.sec);
+const userSecs = d => (d && d.secs && d.secs.length) ? d.secs.filter(x=>SECS.some(y=>y.id===x)) : ['tour'];
+const adminSecs = s => s.owner ? SECS.map(x=>x.id) : SECS.map(x=>x.id).filter(k=>permOf(s,'sec_'+k));
+const sessSecs = () => { const s = S.session; if (!s) return ['tour']; return s.role === 'admin' ? adminSecs(s) : userSecs(s); };
+function fixSec(){ const a = sessSecs(); if (!a.includes(S.sec)) S.sec = a[0] || 'tour'; return a; }
+const targetFor = id => { const t = (S.settings.targets||{})[id]; if (+t > 0) return +t; if (id === 'tour' && +S.settings.target > 0) return +S.settings.target; return secOf(id).def; };
+function secBar(ids){ if (ids.length < 2) return ''; return `<div class="secbar">${ids.map(k=>{const x=secOf(k); return `<button class="${S.sec===k?'on':''}" data-act="sec" data-id="${k}">${x.ic} ${x.name}</button>`;}).join('')}</div>`; }
+function tourTypes(){ const x = SC(); return [{id:x.id, name:x.name, unit:x.one, target:targetFor(x.id)}]; }
+function typeName(e){ return secOf(e.typeId).single; }
 function progressFor(entries, types){
-  const sums = {tour:0}; entries.forEach(e => sums.tour += (+e.count||1));
+  const sums = {}; entries.forEach(e => { const k = e.typeId||'tour'; sums[k] = (sums[k]||0) + (+e.count||1); });
   const rows = types.map(t => { const done = sums[t.id]||0; return {t, done, p:pct(done, +t.target||0)}; });
   const wt = rows.filter(r => +r.t.target > 0);
   const overall = wt.length ? Math.round(wt.reduce((a,r)=>a+cap(r.p),0) / wt.length) : 0;
@@ -383,10 +382,10 @@ function progHTML(pr){
 }
 const att = e => { const p=(e.present||[]).length, t=p+(e.absentU||[]).length+(e.absentE||[]).length; return t ? `${p} من ${t}` : '—'; };
 function entriesTable(list, o={}){
-  if (!list.length) return '<p class="empty">لا توجد جولات مسجّلة في هذا الشهر</p>';
+  if (!list.length) return `<p class="empty">لم يُسجَّل أي ${SC().one} في هذا الشهر</p>`;
   list = [...list].sort((a,b)=>(b.date||'').localeCompare(a.date||'') || (b.createdAt||0)-(a.createdAt||0));
   S._shown = list;
-  return `<div class="tw"><table><thead><tr><th>التاريخ</th>${o.name?'<th>المنطقة</th>':''}<th>عنوان الجولة</th><th>المكان</th><th>الحضور</th><th></th></tr></thead><tbody>
+  return `<div class="tw"><table><thead><tr><th>التاريخ</th>${o.name?'<th>المنطقة</th>':''}<th>العنوان</th><th>المكان</th><th>الحضور</th><th></th></tr></thead><tbody>
   ${list.map(e=>`<tr><td>${esc(e.date)}<br><small dir="ltr">${esc(e.time||'')}</small></td>${o.name?`<td>${esc(e.area||'')}<br><small>${esc(e.name)}</small></td>`:''}<td>${esc(e.title||e.notes||'')}</td><td>${esc(e.placeType||'')}${e.place?`<br><small>${esc(e.place)}</small>`:''}</td><td>${att(e)}${(e.photoIds||[]).length?`<br><small>📷 ${e.photoIds.length}</small>`:''}</td>
   <td style="white-space:nowrap"><button class="mini" data-act="viewEntry" data-id="${e.id}">عرض</button>${o.del?`<button class="mini danger" data-act="delEntry" data-id="${e.id}">حذف</button>`:''}</td></tr>`).join('')}
   </tbody></table></div>`;
@@ -398,11 +397,11 @@ function compressImg(file){
     i.onerror = () => { URL.revokeObjectURL(u); no(new Error('img')); }; i.src = u; });
 }
 async function loadPhotos(e){ const ids = e.photoIds||[]; const out = await Promise.all(ids.map(id=>API.getPhoto(id).catch(()=>null))); return out.filter(x=>/^data:image\/(jpeg|png|webp);base64,/.test(x||'')); }
-const photosHTML = ph => ph && ph.length ? `<h3 style="margin:12px 0 6px">صور الجولة (${ph.length})</h3><div class="rph">${ph.map((p,i)=>`<figure style="margin:0;width:calc(33.3% - 6px);min-width:140px"><img src="${p}" alt="صورة ${i+1}" data-act="zoomImg" style="width:100%"><a class="dl" href="${p}" download="صورة-جولة-${i+1}.jpg">⬇ تنزيل</a></figure>`).join('')}</div>` : '';
+const photosHTML = ph => ph && ph.length ? `<h3 style="margin:12px 0 6px">الصور (${ph.length})</h3><div class="rph">${ph.map((p,i)=>`<figure style="margin:0;width:calc(33.3% - 6px);min-width:140px"><img src="${p}" alt="صورة ${i+1}" data-act="zoomImg" style="width:100%"><a class="dl" href="${p}" download="صورة-${i+1}.jpg">⬇ تنزيل</a></figure>`).join('')}</div>` : '';
 function reportHTML(e, ph){
   const box = (t,arr,c) => `<div class="rb ${c}"><b>${t} (${(arr||[]).length})</b>${(arr||[]).length?`<ul>${arr.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p>لا أسماء</p>'}</div>`;
   const st = S.settings;
-  return `<div class="report"><div class="rh"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b><div>${esc(st.dept||'قسم الدعوة والإرشاد')}</div><div class="rl">تقرير جولة دعوية</div><h2>${esc(e.title||'جولة دعوية')}</h2></div>
+  return `<div class="report"><div class="rh"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b><div>${esc(st.dept||'قسم الدعوة والإرشاد')}</div><div class="rl">تقرير ${secOf(e.typeId).single}</div><h2>${esc(e.title||secOf(e.typeId).single)}</h2></div>
   <table class="rt">  <tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)}</td><th>الوقت</th><td dir="ltr">${esc(e.time||'')}</td></tr>
   <tr><th>المنطقة</th><td>${esc(e.area||'')}</td><th>المشرف</th><td>${esc(e.name)}</td></tr>
   <tr><th>المكان</th><td>${esc(e.placeType||'')} ${e.place?'— '+esc(e.place):''}</td><th>الفئة المستهدفة</th><td>${esc(e.category||'')}</td></tr></table>
@@ -414,19 +413,18 @@ async function printEntries(list){
   w.document.write('<p style="font-family:Tahoma;text-align:center;margin-top:40px" dir="rtl">جارٍ تجهيز التقرير…</p>');
   const phs = await Promise.all(list.map(e=>loadPhotos(e)));
   w.document.open();
-  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير جولة دعوية</title><style>${REPORT_CSS} body{font-family:Tahoma,Arial,sans-serif;margin:20px} .report+.report{page-break-before:always} @media print{button{display:none}}</style></head><body><button onclick="print()" style="padding:10px 18px;margin-bottom:12px">طباعة / حفظ PDF</button>${list.map((e,i)=>e.kind==='forum'?forumHTML(e,phs[i]):reportHTML(e,phs[i])).join('')}</body></html>`);
+  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير ${SC().single}</title><style>${REPORT_CSS} body{font-family:Tahoma,Arial,sans-serif;margin:20px} .report+.report{page-break-before:always} @media print{button{display:none}}</style></head><body><button onclick="print()" style="padding:10px 18px;margin-bottom:12px">طباعة / حفظ PDF</button>${list.map((e,i)=>reportHTML(e,phs[i])).join('')}</body></html>`);
   w.document.close();
 }
 const BK_CSS = `body{font-family:Tahoma,Arial,sans-serif;color:#4A3117;direction:rtl;font-size:12pt}h1{text-align:center;font-size:18pt;margin:4px 0}h2{font-size:14pt;color:#9A6414;border-bottom:2px solid #C98A1E;padding-bottom:3px;margin-top:22px}h3{font-size:12pt;margin:14px 0 4px}.c{text-align:center;color:#8A7356}table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #D9C7A5;padding:4px 6px;text-align:right;vertical-align:top;font-size:10.5pt}th{background:#FFF4DC}.tour{page-break-inside:avoid;margin-bottom:12px}`;
-function backupHTML(daees, entries, forums=[]){
+function backupHTML(daees, entries){
   const st = S.settings, zs = [...daees].sort((a,b)=>(a.area||'').localeCompare(b.area||'','ar'));
   const es = [...entries].sort((a,b)=>(a.date||'').localeCompare(b.date||'') || (a.createdAt||0)-(b.createdAt||0));
   const cnt = uid => es.filter(e=>e.uid===uid).length, j = a => esc((a||[]).join('، ')) || '—';
-  let h = `<p class="c"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b> — ${esc(st.dept||'قسم الدعوة والإرشاد')}</p><h1>نسخة احتياطية — ${esc(st.title||'الجولات الدعوية')}</h1><p class="c">تاريخ التنزيل: ${dayName(today())} ${today()} · عدد المناطق: ${zs.length} · عدد الجولات: ${es.length}</p>`;
-  h += `<h2>أولاً: المناطق ومشرفوها</h2><table><tr><th>#</th><th>المنطقة</th><th>المشرف</th><th>اسم المستخدم</th><th>الجوال</th><th>عدد الوعّاظ</th><th>عدد الجولات</th><th>الحالة</th></tr>${zs.map((d,i)=>`<tr><td>${i+1}</td><td>${esc(d.area||'')}</td><td>${esc(d.name)}</td><td>${esc(d.username)}</td><td>${esc(d.phone||'')}</td><td>${(d.staff||[]).length}</td><td>${cnt(d.uid)}</td><td>${d.active===false?'موقوف':'نشط'}</td></tr>`).join('')}</table>`;
+  let h = `<p class="c"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b> — ${esc(st.dept||'قسم الدعوة والإرشاد')}</p><h1>نسخة احتياطية — ${esc(st.title||'الجولات الدعوية')}</h1><p class="c">تاريخ التنزيل: ${dayName(today())} ${today()} · عدد المناطق: ${zs.length} · عدد الأنشطة: ${es.length}</p>`;
+  h += `<h2>أولاً: المناطق ومشرفوها</h2><table><tr><th>#</th><th>المنطقة</th><th>المشرف</th><th>اسم المستخدم</th><th>الجوال</th><th>عدد الوعّاظ</th><th>عدد الأنشطة</th><th>الحالة</th></tr>${zs.map((d,i)=>`<tr><td>${i+1}</td><td>${esc(d.area||'')}</td><td>${esc(d.name)}</td><td>${esc(d.username)}</td><td>${esc(d.phone||'')}</td><td>${(d.staff||[]).length}</td><td>${cnt(d.uid)}</td><td>${d.active===false?'موقوف':'نشط'}</td></tr>`).join('')}</table>`;
   h += `<h2>ثانياً: أسماء الوعّاظ في كل منطقة</h2>${zs.map(d=>`<h3>منطقة ${esc(d.area||'')} (${(d.staff||[]).length})</h3><table><tr>${(d.staff||[]).map((n,i)=>`${i&&i%3===0?'</tr><tr>':''}<td>${i+1}. ${esc(n)}</td>`).join('') || '<td>لا أسماء</td>'}</tr></table>`).join('')}`;
-  h += `<h2>ثالثاً: الجولات المسجّلة</h2>${es.length ? es.map((e,i)=>`<div class="tour"><table><tr><th style="width:18%">${i+1}. عنوان الجولة</th><td colspan="3"><b>${esc(e.title||'جولة دعوية')}</b></td></tr><tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)} ${e.time?'— '+esc(e.time):''}</td><th style="width:16%">المنطقة / المشرف</th><td>${esc(e.area||'')} — ${esc(e.name)}</td></tr><tr><th>المكان</th><td>${esc(e.placeType||'')}${e.place?' — '+esc(e.place):''}</td><th>الفئة المستهدفة</th><td>${esc(e.category||'')}</td></tr><tr><th>حاضر (${(e.present||[]).length})</th><td colspan="3">${j(e.present)}</td></tr><tr><th>غائب بدون عذر (${(e.absentU||[]).length})</th><td colspan="3">${j(e.absentU)}</td></tr><tr><th>غائب بعذر (${(e.absentE||[]).length})</th><td colspan="3">${j(e.absentE)}</td></tr>${e.notes?`<tr><th>ملاحظات</th><td colspan="3">${esc(e.notes)}</td></tr>`:''}</table></div>`).join('') : '<p>لا توجد جولات مسجّلة بعد.</p>'}`;
-  h += `<h2>رابعاً: الملتقيات الدعوية</h2>${forums.length ? `<table><tr><th>التاريخ</th><th>المنطقة</th><th>عنوان الملتقى</th><th>المكان</th><th>المتحدثون</th><th>الحضور</th><th>ملاحظات</th></tr>${[...forums].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(f=>`<tr><td>${esc(f.date)}</td><td>${esc(f.area||'عام')}</td><td>${esc(f.title)}</td><td>${esc(f.place||'')}</td><td>${esc(f.speakers||'')}</td><td>${+f.attendees||0}</td><td>${esc(f.notes||'')}</td></tr>`).join('')}</table>` : '<p>لا توجد ملتقيات مسجّلة بعد.</p>'}`;
+  h += `<h2>ثالثاً: الأنشطة المسجّلة</h2>${es.length ? es.map((e,i)=>`<div class="tour"><table><tr><th style="width:18%">${i+1}. ${secOf(e.typeId).single}</th><td colspan="3"><b>${esc(e.title||secOf(e.typeId).single)}</b></td></tr><tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)} ${e.time?'— '+esc(e.time):''}</td><th style="width:16%">المنطقة / المشرف</th><td>${esc(e.area||'')} — ${esc(e.name)}</td></tr><tr><th>المكان</th><td>${esc(e.placeType||'')}${e.place?' — '+esc(e.place):''}</td><th>الفئة المستهدفة</th><td>${esc(e.category||'')}</td></tr><tr><th>حاضر (${(e.present||[]).length})</th><td colspan="3">${j(e.present)}</td></tr><tr><th>غائب بدون عذر (${(e.absentU||[]).length})</th><td colspan="3">${j(e.absentU)}</td></tr><tr><th>غائب بعذر (${(e.absentE||[]).length})</th><td colspan="3">${j(e.absentE)}</td></tr>${e.notes?`<tr><th>ملاحظات</th><td colspan="3">${esc(e.notes)}</td></tr>`:''}</table></div>`).join('') : '<p>لا توجد أنشطة مسجّلة بعد.</p>'}`;
   return h + `<p class="c" style="margin-top:20px;font-size:10pt">جميع الحقوق محفوظة — إعداد أ. أنس حسام عكيلة</p>`;
 }
 const REPORT_CSS = `.rph{display:flex;gap:8px;flex-wrap:wrap}.rph .dl{display:block;text-align:center;font-size:13px;color:#9A6414;margin-top:4px;text-decoration:none}@media print{.rph .dl{display:none}}.rph img{width:calc(33.3% - 6px);min-width:140px;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid #EBDDC2;cursor:zoom-in;break-inside:avoid}.rph-load{color:#8A7356;font-size:13px;margin-top:10px}.report{color:#4A3117;font-size:14px}.rh{text-align:center;border-top:4px solid #C98A1E;border-bottom:1px solid #EBDDC2;padding:10px;margin-bottom:10px}.rh b{font-size:17px}.rl{font-size:12px;color:#9A6414;margin-top:6px}.rh h2{margin:2px 0 0;font-size:19px}.rt{width:100%;border-collapse:collapse;margin-bottom:10px}.rt th,.rt td{border:1px solid #EBDDC2;padding:6px 8px;text-align:right}.rt th{background:#FFF4DC;width:16%;font-weight:500}.rbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rb{border:1px solid #EBDDC2;border-radius:8px;padding:6px 8px}.rb ul{margin:4px 0 0;padding-inline-start:18px}.rb p{margin:4px 0 0;color:#8A7356}.rb.p b{color:#3E8E5A}.rb.u b{color:#C2503D}.rb.x b{color:#9A6414}@media(max-width:600px){.rbs{grid-template-columns:1fr}}`;
@@ -445,12 +443,8 @@ function helpHTML(){
   const admin = `<h3>دورك: ${S.session?adminTitle(S.session):''}</h3><ul>
     <li><b>نظرة عامة:</b> نسبة إنجاز كل منطقة في الشهر، ومجموع الأنشطة والحضور.</li>
     <li><b>سجل الجولات:</b> كل جولة سجّلها المشرفون، مع الحضور والغياب. تقدر تفتحها وتطبعها، أو تنزّل الشهر كاملاً Excel.</li>
-    <li><b>الملتقيات الدعوية:</b> تضيف ملتقى لمنطقة أو ملتقى عاماً، وترى ما سجّله مشرفو المناطق، وتطبعه.</li>
     <li><b>المناطق:</b> تضيف منطقة ومشرفها، وتعدّل أسماء الوعّاظ من زر «الوعّاظ»، وترسل لكل مشرف بيانات دخوله على واتساب.</li>
-    <li><b>مشرفو المناطق:</b> كل المشرفين في مكان واحد: الجوال، وعدد الوعّاظ، وجولات الشهر ونسبة الإنجاز.</li>
-    <li><b>البحث:</b> تكتب اسم مشرف أو واعظ أو منطقة أو مكان فتظهر لك كل النتائج من جميع الشهور.</li>
-    ${S.session&&S.session.owner?'<li><b>آخر دخول:</b> متى دخل كل مشرف آخر مرة وكم بقي، وتظهر لك وحدك.</li>':''}
-    ${can('admins')?'<li><b>مشرفو الإدارة:</b> تضيف المشرفين، وتعدّل أسماءهم، وتحدّد صلاحيات كل واحد، وتوقفه متى شئت.</li>':''}
+    ${can('admins')?'<li><b>المشرفون:</b> تضيف المشرفين، وتعدّل أسماءهم، وتحدّد صلاحيات كل واحد، وتوقفه متى شئت.</li>':''}
     <li><b>الإعدادات:</b> عدد الجولات المطلوبة شهرياً من كل منطقة (ومنه تُحسب النسب)، واسم المديرية، وأماكن الجولات، ونسخة احتياطية.</li>
     <li><b>المعاينة:</b> تختار مشرفاً أو منطقة فترى صفحته كما يراها هو، بصلاحياته.</li>
     <li><b>إرسال الرابط:</b> ترسل رابط الموقع على واتساب أو تنسخه.</li>
@@ -461,8 +455,6 @@ function helpHTML(){
     <li>إن كان عندك واعظ غير موجود في القائمة، أضف اسمه من خانة «إضافة اسم واعظ جديد».</li>
     <li>أضف حتى 3 صور للجولة من «📷 إضافة صور»، ويصغّرها الموقع تلقائياً.</li>
     <li>اضغط «حفظ الجولة»، وتظهر في «جولاتي في هذا الشهر»، ومنها تفتحها وتطبعها PDF.</li>
-    <li>يُسجَّل وقت آخر دخول لك إلى الموقع، ويراه مدير النظام.</li>
-    <li>لتسجيل ملتقى دعوي اضغط «إضافة ملتقى» في قسم «الملتقيات الدعوية».</li>
     <li>نسبة الإنجاز في الأعلى تبيّن كم أنجزت من عدد الجولات المطلوب منك في الشهر.</li></ul>`;
   const roles = `<h3>أدوار الموقع</h3><ul><li><b>مدير النظام:</b> صاحب الموقع، يرى كل شيء ويضيف المشرفين.</li><li><b>مشرف الجولات:</b> يتابع جميع المناطق ويديرها مثل المدير.</li><li><b>مشرف المنطقة:</b> يسجّل جولات منطقته وحضور وعّاظها.</li></ul>`;
   const guest = `<h3>الدخول</h3><ul><li>ادخل باسم المستخدم وكلمة المرور التي وصلتك من المشرف العام.</li><li>إن نسيت كلمة المرور، تواصل مع المشرف العام ليرسلها لك.</li></ul>`;
@@ -488,32 +480,10 @@ function showLogin(){
 }
 function adminName(s){ return s.owner ? (S.settings.ownerName || 'المشرف العام') : s.name; }
 function adminTitle(s){ return s.owner ? (S.settings.ownerTitle || 'مدير النظام') : (s.title || roleName(s)); }
-/* ---- آخر دخول: يُحفظ وقت بداية آخر جلسة وآخر نشاط فيها لكل مشرف، ويراه مدير النظام فقط ---- */
-const Seen = {uid:null, start:0, at:0};
-function seenTick(force){
-  const s = S.realSession || S.session, now = Date.now();
-  if (!s || s.owner || s.preview || document.visibilityState === 'hidden' && !force) return;
-  if (Seen.uid !== s.uid || now - Seen.at > 30*60000){ Seen.uid = s.uid; Seen.start = now; }
-  else if (!force && now - Seen.at < 4*60000) return;
-  Seen.at = now; API.touchSeen(s.uid, {start:Seen.start, at:now}).catch(()=>{});
-}
-setInterval(seenTick, 5*60000);
-document.addEventListener('visibilitychange', () => seenTick(document.visibilityState === 'hidden' && Seen.at && Date.now()-Seen.at > 20000 && Date.now()-Seen.at < 30*60000));
-function lastSeen(uid){ return (S.seen||[]).filter(x=>x.uid===uid).sort((a,b)=>b.at-a.at)[0]; }
-function agoText(t){
-  const m = Math.max(0, Math.round((Date.now()-t)/60000)); if (m < 6) return 'الآن تقريباً'; if (m < 60) return `قبل ${m} دقيقة`;
-  const day = x => { const d = new Date(x); return Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate())/864e5); }, n = day(Date.now()) - day(t);
-  return n <= 0 ? 'اليوم' : n === 1 ? 'أمس' : n === 2 ? 'قبل يومين' : n <= 10 ? `قبل ${n} أيام` : `قبل ${n} يوماً`;
-}
-function seenWhen(t){ const d = new Date(t), z = n => String(n).padStart(2,'0'), h = d.getHours(); return `${DAYS[d.getDay()]} ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}، الساعة ${h%12||12}:${z(d.getMinutes())} ${h<12?'صباحاً':'مساءً'}`; }
-function tabSeen(a){
-  const all = [...S.daees.map(d=>({d, k:'مشرف منطقة '+(d.area||'')})), ...(S.admins||[]).map(d=>({d, k:adminTitle(d)}))].map(x=>({...x, s:lastSeen(x.d.uid)})).sort((x,y)=>((y.s||{}).at||0)-((x.s||{}).at||0));
-  a.innerHTML = `<div class="toolbar"><h2>آخر دخول</h2></div><section class="card"><p style="color:var(--muted);font-size:13px;margin-top:0">تظهر هذه الخانة لك وحدك. التسجيل بدأ من 23-12-2026، فمن دخل قبله ولم يدخل بعده يظهر «لم يُسجَّل دخول بعد».</p><div class="tw"><table><thead><tr><th>الاسم</th><th>آخر دخول</th><th>مدة الجلسة</th></tr></thead><tbody>${all.map(({d,k,s})=>`<tr class="${d.active===false?'off':''}"><td><b>${esc(d.name)}</b><br><small>${esc(k)}${d.active===false?' (موقوف)':''}</small></td><td>${s?`<b class="p-hi">${agoText(s.at)}</b><br><small>${seenWhen(s.start)}</small>`:'<small>لم يُسجَّل دخول بعد</small>'}</td><td>${s?(s.at-s.start<60000?'أقل من دقيقة':Math.round((s.at-s.start)/60000)+' دقيقة'):'—'}</td></tr>`).join('')}</tbody></table></div></section>`;
-}
 function enter(s){
   S.session = s; $('#hdr').classList.remove('hidden');
-  $('#whoName').textContent = s.role==='admin' ? adminName(s) : s.name; $('#whoRole').textContent = s.role!=='admin' ? 'مشرف منطقة' : adminTitle(s);
-  applyTitle(); syncTheme(); seenTick();
+  $('#whoName').textContent = s.role==='admin' ? adminName(s) : s.name; $('#whoRole').textContent = s.role!=='admin' ? (s.title || 'مشرف ' + userSecs(s).map(k=>secOf(k).pl).join(' و')) : adminTitle(s);
+  applyTitle(); syncTheme();
   s.role === 'admin' ? renderAdmin() : renderDaee();
 }
 
@@ -522,34 +492,34 @@ async function renderDaee(){
   const m = $('#main');
   const nowT = new Date().toTimeString().slice(0,5);
   S.marks = new Map((S.session.staff||[]).map(n=>[n,'p']));
-  m.innerHTML = `${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة مشرف منطقة <b>${esc(S.session.area||'')}</b> كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">القائمة</div><button class="on" data-act="goSec" data-id="secProg"><span class="ic">📊</span>نسبة الإنجاز</button><button data-act="goSec" data-id="secForm"><span class="ic">➕</span>تسجيل جولة</button><button data-act="goSec" data-id="secList"><span class="ic">📋</span>جولاتي</button><button data-act="goSec" data-id="secForums"><span class="ic">🎤</span>الملتقيات الدعوية</button><hr><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="toolbar"><h2>أهلاً، ${esc(S.session.name)}${S.session.area?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>
+  const my = fixSec(), X = SC();
+  m.innerHTML = `${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة مشرف منطقة <b>${esc(S.session.area||'')}</b> كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">القائمة</div><button class="on" data-act="goSec" data-id="secProg"><span class="ic">📊</span>نسبة الإنجاز</button><button data-act="goSec" data-id="secForm"><span class="ic">➕</span>تسجيل ${X.one}</button><button data-act="goSec" data-id="secList"><span class="ic">📋</span>${X.pl} المسجّلة</button><hr><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="toolbar"><h2>أهلاً، ${esc(S.session.name)}${S.session.area?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>${secBar(my)}
   <section class="card" id="secProg" style="scroll-margin-top:90px"><h3>نسبة الإنجاز — <span id="mLbl"></span></h3><div id="dProg" class="loading">جارٍ التحميل…</div><div id="dDays"></div></section>
-  <section class="card" id="secForm" style="scroll-margin-top:90px"><h3>➕ تسجيل جولة</h3><form id="addForm"><div class="row3">
+  <section class="card" id="secForm" style="scroll-margin-top:90px"><h3>➕ تسجيل ${X.one} — ${X.name}</h3><form id="addForm"><div class="row3">
     <div><label>اليوم والتاريخ — <b id="fDay" style="color:var(--honey-d)">${dayName(today())}</b></label><input type="date" id="fDate" value="${today()}" required></div>
     <div><label>الوقت</label><input type="time" id="fTime" value="${nowT}"></div>
     <div><label>الفئة المستهدفة</label><input id="fCat" placeholder="مثال: أصحاب المحلات والمتسوقون"></div></div>
     <div class="row2">
-    <div><label>مكان الجولة</label><select id="fPlaceT">${placesList().map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
+    <div><label>مكان ${X.the}</label><select id="fPlaceT">${placesList().map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
     <div><label>المكان بالتحديد</label><input id="fPlace" placeholder="اسم السوق / المخيم / المركز"></div></div>
-    <div style="margin-top:12px"><label>عنوان الجولة</label><input id="fTitle" required placeholder="مثال: جولة إيمانية في سوق فراس"></div>
+    <div style="margin-top:12px"><label>عنوان ${X.the}</label><input id="fTitle" required placeholder="${X.id==='tour'?'مثال: جولة إيمانية في سوق فراس':'اكتب عنوان '+X.the}"></div>
     <h3 style="margin:16px 0 8px">الحضور والغياب</h3><div class="cnt" id="cnt"></div><div class="allbtns"><button type="button" class="ap" data-act="allMark" data-id="p">✓ الكل حاضر</button><button type="button" class="aa" data-act="allMark" data-id="u">✕ الكل غائب</button></div><div id="attList"></div>
     <div style="display:flex;gap:8px;margin:6px 0 12px"><input id="newName" placeholder="إضافة اسم واعظ جديد لمنطقتك"><button type="button" class="btn ghost" data-act="addName" style="white-space:nowrap">إضافة</button></div>
     <label>ملاحظات (اختياري)</label><textarea id="fNotes" rows="3"></textarea>
-    <div style="margin-top:12px"><label>صور الجولة (حتى 3 صور)</label><label class="btn ghost" style="display:inline-block;cursor:pointer;color:var(--honey-d);font-size:15px;margin-top:4px">📷 إضافة صور<input type="file" id="fPhotos" accept="image/*" multiple hidden></label><div class="rph" id="pend" style="margin-top:8px"></div></div>
-    <div style="margin-top:12px"><button class="btn">حفظ الجولة</button></div></form></section>
-  <section class="card" id="secList" style="scroll-margin-top:90px"><h3>جولاتي في هذا الشهر</h3><div id="dList"></div></section>
-  <section class="card" id="secForums" style="scroll-margin-top:90px"><div class="toolbar"><h3 style="margin:0">🎤 الملتقيات الدعوية في هذا الشهر</h3><button class="btn" data-act="addForum">➕ إضافة ملتقى</button></div><div id="dForums"></div></section></div></div>`;
+    <div style="margin-top:12px"><label>صور ${X.the} (حتى 3 صور)</label><label class="btn ghost" style="display:inline-block;cursor:pointer;color:var(--honey-d);font-size:15px;margin-top:4px">📷 إضافة صور<input type="file" id="fPhotos" accept="image/*" multiple hidden></label><div class="rph" id="pend" style="margin-top:8px"></div></div>
+    <div style="margin-top:12px"><button class="btn">حفظ ${X.the}</button></div></form></section>
+  <section class="card" id="secList" style="scroll-margin-top:90px"><h3>${X.pl} المسجّلة في هذا الشهر</h3><div id="dList"></div></section></div></div>`;
   drawAtt(); S.pending = []; drawPending();
   $('#fPhotos').onchange = async ev => {
     const files = [...ev.target.files]; ev.target.value = '';
-    for (const f of files){ if (S.pending.length >= 3){ toast('الحد الأقصى 3 صور لكل جولة', 1); break; } try { S.pending.push(await compressImg(f)); } catch(e){ toast('تعذّر قراءة إحدى الصور', 1); } }
+    for (const f of files){ if (S.pending.length >= 3){ toast('الحد الأقصى 3 صور', 1); break; } try { S.pending.push(await compressImg(f)); } catch(e){ toast('تعذّر قراءة إحدى الصور', 1); } }
     drawPending();
   };
   $('#fDate').onchange = e => { $('#fDay').textContent = dayName(e.target.value); };
   $('#mPick').onchange = e => { S.month = e.target.value || thisMonth(); loadDaee(); };
   $('#addForm').onsubmit = async ev => {
     ev.preventDefault(); if (S.session.preview) return toast('هذه معاينة فقط — الحفظ متاح للمشرف نفسه', 1);
-    const t = {id:'tour', name:'جولة دعوية'};
+    const t = {id:X.id, name:X.single};
     const date = $('#fDate').value, btn = ev.target.querySelector('button'); btn.disabled = true;
     try {
       const g = {p:[],u:[],x:[]}; S.marks.forEach((v,n)=>g[v].push(n));
@@ -559,7 +529,7 @@ async function renderDaee(){
         time:$('#fTime').value, title:$('#fTitle').value.trim(), placeType:$('#fPlaceT').value, place:$('#fPlace').value.trim(), category:$('#fCat').value.trim(),
         count:1, present:g.p, absentU:g.u, absentE:g.x, notes:$('#fNotes').value.trim(), createdAt:Date.now() }));
       const res = await Promise.race([Promise.all(ops).then(()=>'ok'), new Promise(r=>setTimeout(()=>r('queued'), navigator.onLine ? 6000 : 300))]);
-      toast(res === 'ok' ? 'تم حفظ الجولة ✔' : 'حُفظت الجولة على جهازك ✔ وستُرفع تلقائياً عند عودة الإنترنت'); ['fTitle','fPlace','fCat','fNotes'].forEach(i=>$('#'+i).value='');
+      toast(res === 'ok' ? 'تم حفظ ' + X.the + ' ✔' : 'حُفظ ' + X.the + ' على جهازك ✔ وسيُرفع تلقائياً عند عودة الإنترنت'); ['fTitle','fPlace','fCat','fNotes'].forEach(i=>$('#'+i).value='');
       S.marks = new Map((S.session.staff||[]).map(n=>[n,'p'])); drawAtt(); S.pending = []; drawPending();
       if (date.slice(0,7) !== S.month){ S.month = date.slice(0,7); $('#mPick').value = S.month; }
       loadDaee();
@@ -572,7 +542,7 @@ function daysHTML(list){
   const [y,m] = S.month.split('-').map(Number), n = new Date(y, m, 0).getDate(), t = today();
   const has = new Set(list.map(e=>+String(e.date||'').slice(8,10)));
   const cnt = [...has].filter(d=>d>=1&&d<=n).length;
-  return `<h3 style="margin:18px 0 0;font-size:15px">أيام الشهر <small style="color:var(--muted);font-weight:400">— سُجّلت جولات في ${cnt} يوم من ${n}</small></h3><div class="days">${Array.from({length:n},(_,i)=>{const d=i+1, ds=S.month+'-'+String(d).padStart(2,'0'); return `<button type="button" class="${has.has(d)?'has':''} ${ds===t?'today':''} ${ds>t?'fut':''}" data-act="pickDay" data-id="${d}" title="${dayName(ds)} ${ds}">${d}</button>`;}).join('')}</div><div class="dleg"><span><i style="background:var(--ok)"></i>فيه جولة</span><span><i style="background:var(--inp);border:1px solid var(--line)"></i>بدون جولة</span><span><i style="outline:2px solid var(--honey)"></i>اليوم</span><span>اضغط على يوم لتسجيل جولة فيه</span></div>`;
+  return `<h3 style="margin:18px 0 0;font-size:15px">أيام الشهر <small style="color:var(--muted);font-weight:400">— سُجّل نشاط في ${cnt} يوم من ${n}</small></h3><div class="days">${Array.from({length:n},(_,i)=>{const d=i+1, ds=S.month+'-'+String(d).padStart(2,'0'); return `<button type="button" class="${has.has(d)?'has':''} ${ds===t?'today':''} ${ds>t?'fut':''}" data-act="pickDay" data-id="${d}" title="${dayName(ds)} ${ds}">${d}</button>`;}).join('')}</div><div class="dleg"><span><i style="background:var(--ok)"></i>فيه ${SC().one}</span><span><i style="background:var(--inp);border:1px solid var(--line)"></i>بدون</span><span><i style="outline:2px solid var(--honey)"></i>اليوم</span><span>اضغط على يوم للتسجيل فيه</span></div>`;
 }
 function drawPending(){ const b = $('#pend'); if (!b) return; b.innerHTML = (S.pending||[]).map((p,i)=>`<div style="position:relative;width:110px"><img src="${p}" style="width:110px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button type="button" class="mini danger" data-act="rmPhoto" data-id="${i}" style="position:absolute;top:2px;left:2px;margin:0">✕</button></div>`).join(''); }
 function drawAtt(){
@@ -585,54 +555,51 @@ async function loadDaee(){
   try {
     S.types = tourTypes();
     const all = await API.entriesForUser(S.session.uid);
-    const mine = all.filter(e=>e.month===S.month);
+    const mine = all.filter(e=>e.month===S.month && (e.typeId||'tour')===S.sec);
     $('#mLbl').textContent = monthName(S.month);
     $('#dProg').className = ''; $('#dProg').innerHTML = progHTML(progressFor(mine, S.types));
     $('#dList').innerHTML = entriesTable(mine, {del:true});
     $('#dDays').innerHTML = daysHTML(mine);
-    S.forums = (await API.forumsForUser(S.session.uid)).filter(e=>e.month===S.month);
-    $('#dForums').innerHTML = forumsTable(S.forums);
   } catch(e){ toast(errMsg(e), 1); }
 }
 
 /* ============ لوحة المشرف ============ */
-const PERMS = [['zones','إدارة المناطق والوعّاظ وحسابات مشرفيها'],['log','حذف الجولات من السجل'],['settings','تعديل الإعدادات (الهدف، الأماكن، الشعار)'],['admins','إدارة المشرفين وصلاحياتهم (صلاحيات كاملة)']];
+const PERMS = [['zones','إدارة المناطق والوعّاظ وحسابات مشرفيها'],['log','حذف الأنشطة من السجل'],['settings','تعديل الإعدادات (الهدف، الأماكن، الشعار)'],['admins','إدارة المشرفين وصلاحياتهم (صلاحيات كاملة)']];
 function can(p){ const s = S.session; if (!s || s.role !== 'admin') return false; if (s.owner) return true; const v = (s.perms||{})[p]; return v === undefined ? p !== 'admins' : !!v; }
 const permOf = (d,p) => { const v = (d.perms||{})[p]; return v === undefined ? p !== 'admins' : !!v; };
 const roleName = s => s.owner ? 'مدير النظام' : (permOf(s,'admins') ? 'مشرف بصلاحيات كاملة' : 'مشرف');
-const TABS = [['overview','نظرة عامة'],['log','سجل الجولات'],['forums','الملتقيات الدعوية'],['daees','المناطق'],['sups','مشرفو المناطق'],['admins','مشرفو الإدارة'],['seen','آخر دخول'],['search','البحث'],['settings','الإعدادات']];
+const TABS = [['overview','نظرة عامة'],['log','السجل'],['daees','المناطق'],['admins','المشرفون'],['settings','الإعدادات']];
 async function renderAdmin(){
-  const tabs = TABS.filter(t => (t[0] !== 'admins' || can('admins')) && (t[0] !== 'seen' || S.session.owner) && (t[0] !== 'daees' || can('zones')) && (t[0] !== 'settings' || can('settings')));
+  const mySecs = fixSec();
+  const tabs = TABS.filter(t => (t[0] !== 'admins' || can('admins')) && (t[0] !== 'daees' || can('zones')) && (t[0] !== 'settings' || can('settings')));
   if (!tabs.some(t=>t[0]===S.tab)) S.tab = 'overview';
-  const IC = {overview:'📊', log:'📋', forums:'🎤', daees:'📍', sups:'👥', search:'🔍', seen:'🕒', admins:'👤', settings:'⚙️'};
+  const IC = {overview:'📊', log:'📋', daees:'📍', admins:'👤', settings:'⚙️'};
   const PV = S.session.preview;
-  $('#main').innerHTML = `${PV?`<div class="pv"><span>👁 معاينة: هذه لوحة <b>${esc(adminName(S.session))}</b> كما يراها هو بصلاحياته. الحفظ والتعديل معطّلان في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">لوحة التحكم</div>${tabs.map(([k,v])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-id="${k}"><span class="ic">${IC[k]}</span>${v}</button>`).join('')}<hr><button data-act="shareLink"><span class="ic">📤</span>إرسال الرابط</button><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="welcome">أهلاً بك، <b>${esc(adminName(S.session))}</b><span>${esc(adminTitle(S.session))}</span></div><div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div></div></div>`;
+  $('#main').innerHTML = `${PV?`<div class="pv"><span>👁 معاينة: هذه لوحة <b>${esc(adminName(S.session))}</b> كما يراها هو بصلاحياته. الحفظ والتعديل معطّلان في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">لوحة التحكم</div>${tabs.map(([k,v])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-id="${k}"><span class="ic">${IC[k]}</span>${v}</button>`).join('')}<hr><button data-act="shareLink"><span class="ic">📤</span>إرسال الرابط</button><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="welcome">أهلاً بك، <b>${esc(adminName(S.session))}</b><span>${esc(adminTitle(S.session))}</span></div>${mySecs.length ? secBar(mySecs) : ''}<div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div></div></div>`;
   try {
     S.types = tourTypes(); S.daees = await API.listDaees();
     if (!PV && can('admins')) S.admins = await API.listAdmins().catch(()=>S.admins||[]);
     const others = (!PV && can('admins')) ? (S.admins||[]).filter(x=>x.active!==false && x.uid!==S.session.uid) : [];
-    const tl = $('#admTools'); if (tl) tl.outerHTML = PV ? '' : `<div class="adm-tools"><select data-act="previewSel"><option value="">👁 معاينة…</option>${others.length?`<optgroup label="مشرفو الإدارة">${others.map(x=>`<option value="a:${x.uid}">${esc(x.name)}${x.title?' — '+esc(x.title):''}</option>`).join('')}</optgroup>`:''}<optgroup label="مشرفو المناطق">${S.daees.filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</optgroup></select></div>`;
-    if (S.tab==='overview' || S.tab==='log' || S.tab==='daees' || S.tab==='sups' || S.tab==='search') S.entries = await API.entriesForMonth(S.month);
+    const tl = $('#admTools'); if (tl) tl.outerHTML = PV ? '' : `<div class="adm-tools"><select data-act="previewSel"><option value="">👁 معاينة…</option>${others.length?`<optgroup label="المشرفون">${others.map(x=>`<option value="a:${x.uid}">${esc(x.name)}${x.title?' — '+esc(x.title):''}</option>`).join('')}</optgroup>`:''}<optgroup label="مشرفو ${SC().pl}">${S.daees.filter(d=>d.active!==false && userSecs(d).includes(S.sec)).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</optgroup></select></div>`;
+    if (!mySecs.length && S.tab !== 'admins' && S.tab !== 'settings'){ $('#adm').className=''; $('#adm').innerHTML = '<p class="empty">لم تُحدَّد لك أقسام تراها بعد — راجع المشرف العام</p>'; return; }
+    if (S.tab==='overview' || S.tab==='log' || S.tab==='daees') S.entries = await API.entriesForMonth(S.month, S.sec);
     const a = $('#adm'); a.className = '';
-    if (S.tab==='search') { S.allE = await API.allEntries(); S.allF = await API.allForums(); }
-    if (S.session.owner && (S.tab==='seen' || S.tab==='sups' || S.tab==='search')) S.seen = await API.listSeen().catch(()=>[]);
-    if (S.tab==='forums') S.forums = await API.forumsForMonth(S.month);
     if (S.tab==='admins') S.admins = await API.listAdmins();
-    ({overview:tabOverview, log:tabLog, forums:tabForums, daees:tabDaees, sups:tabSups, seen:tabSeen, search:tabSearch, types:tabTypes, admins:tabAdmins, settings:tabSettings})[S.tab](a);
+    ({overview:tabOverview, log:tabLog, daees:tabDaees, types:tabTypes, admins:tabAdmins, settings:tabSettings})[S.tab](a);
   } catch(e){ $('#adm').innerHTML = `<p class="empty">${esc(errMsg(e))}</p>`; }
 }
-const findE = id => [S._shown, S._log, S.entries, S.allE].map(l=>(l||[]).find(x=>x.id===id)).find(Boolean);
 const monthBar = t => `<div class="toolbar"><h2>${t}</h2><label>الشهر <input type="month" value="${S.month}" data-act="month"></label></div>`;
-const activeDaees = () => S.daees.filter(d=>d.active!==false).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
+const secDaees = () => S.daees.filter(d=>userSecs(d).includes(S.sec));
+const activeDaees = () => secDaees().filter(d=>d.active!==false).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
 
 function tabOverview(a){
   const act = activeDaees();
   const rows = act.map(d=>({d, pr:progressFor(S.entries.filter(e=>e.uid===d.uid), S.types)})).sort((x,y)=>y.pr.overall-x.pr.overall);
   const avg = rows.length ? Math.round(rows.reduce((s,r)=>s+r.pr.overall,0)/rows.length) : 0;
   const total = S.entries.reduce((s,e)=>s+(+e.count||1),0);
-  const sums = {tour:0}; S.entries.forEach(e=>sums.tour += (+e.count||1));
-  a.innerHTML = monthBar('نظرة عامة — ' + monthName(S.month)) + `
-  <div class="stats"><div class="stat"><b>${act.length}</b><span>منطقة نشطة</span></div><div class="stat"><b>${total}</b><span>مجموع الجولات</span></div>
+  const sums = {}; S.entries.forEach(e=>{ const k=e.typeId||'tour'; sums[k] = (sums[k]||0) + (+e.count||1); });
+  a.innerHTML = monthBar(SC().name + ' — ' + monthName(S.month)) + `
+  <div class="stats"><div class="stat"><b>${act.length}</b><span>منطقة نشطة</span></div><div class="stat"><b>${total}</b><span>مجموع ${SC().pl}</span></div>
   <div class="stat"><b>${S.entries.reduce((s,e)=>s+(e.present||[]).length,0)}</b><span>مجموع الحضور</span></div><div class="stat"><b>${avg}%</b><span>متوسط الإنجاز العام</span></div></div>
   <section class="card"><h3>إنجاز القسم</h3>${S.types.length ? `<div class="prog-cards">${S.types.map(t=>{const goal=(+t.target||0)*act.length, d=sums[t.id]||0, p=pct(d,goal);
     return `<div class="pc ${p>=100?'done':''}"><div class="pc-h"><span>${esc(t.name)}</span><b>${p}%</b></div><div class="bar"><i style="width:${cap(p)}%"></i></div><small>${d} من ${goal} ${esc(t.unit||'')}</small></div>`;}).join('')}</div>` : ''}</section>
@@ -645,144 +612,35 @@ function tabOverview(a){
 function tabLog(a){
   let list = S.entries;
   if (S.filterD) list = list.filter(e=>e.uid===S.filterD);
-  if (S.filterT) list = list.filter(e=>e.typeId===S.filterT);
-  a.innerHTML = monthBar('سجل الجولات — ' + monthName(S.month)) + `<section class="card"><div class="grid-form" style="margin-bottom:14px">
-  <div><label>المنطقة</label><select data-act="fD"><option value="">الجميع</option>${S.daees.map(d=>`<option value="${d.uid}" ${S.filterD===d.uid?'selected':''}>${esc(d.area||d.name)}</option>`).join('')}</select></div>
-  <div><label>النشاط</label><select data-act="fT"><option value="">الكل</option>${S.types.map(t=>`<option value="${t.id}" ${S.filterT===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+  a.innerHTML = monthBar('سجل ' + SC().pl + ' — ' + monthName(S.month)) + `<section class="card"><div class="grid-form" style="margin-bottom:14px">
+  <div><label>المنطقة</label><select data-act="fD"><option value="">الجميع</option>${secDaees().map(d=>`<option value="${d.uid}" ${S.filterD===d.uid?'selected':''}>${esc(d.area||d.name)}</option>`).join('')}</select></div>
   <div style="display:flex;gap:6px"><button class="btn ghost" data-act="csv">📊 تنزيل Excel</button><button class="btn ghost" data-act="printAll">طباعة الكل / PDF</button></div></div>${entriesTable(list,{name:true,del:can('log')})}</section>`;
   S._log = list;
 }
 function tabDaees(a){
-  const list = [...S.daees].sort((x,y)=>(x.area||x.name||'').localeCompare(y.area||y.name||'','ar'));
-  a.innerHTML = `${!list.some(d=>OLD_ZONES.some(z=>z.username===d.username)) ? `<section class="card" style="background:var(--soft)"><h3>استيراد من التطبيق القديم</h3><p style="margin-top:-6px">ينشئ حسابات مشرفي المناطق التسع (${OLD_ZONES.map(z=>z.zone).join('، ')}) مع أسماء وعّاظ كل منطقة (${OLD_ZONES.reduce((s,z)=>s+z.staff.length,0)} اسماً).</p><button class="btn" data-act="importOld">استيراد المناطق التسع</button></section>` : ''}
-  <section class="card"><h3>➕ إضافة منطقة ومشرفها</h3><form id="dForm" class="grid-form">
-  <div><label>اسم المنطقة</label><input id="nArea" required></div>
-  <div><label>اسم مشرف المنطقة</label><input id="nName" required></div>
+  const list = [...secDaees()].sort((x,y)=>(x.area||x.name||'').localeCompare(y.area||y.name||'','ar'));
+  a.innerHTML = `${S.sec==='tour' && !S.daees.some(d=>OLD_ZONES.some(z=>z.username===d.username)) ? `<section class="card" style="background:var(--soft)"><h3>استيراد من التطبيق القديم</h3><p style="margin-top:-6px">ينشئ حسابات مشرفي المناطق التسع (${OLD_ZONES.map(z=>z.zone).join('، ')}) مع أسماء وعّاظ كل منطقة (${OLD_ZONES.reduce((s,z)=>s+z.staff.length,0)} اسماً).</p><button class="btn" data-act="importOld">استيراد المناطق التسع</button></section>` : ''}
+  <section class="card"><h3>➕ إضافة مشرف — ${SC().name}</h3><form id="dForm"><div class="grid-form">
+  <div><label>المنطقة / الجهة</label><input id="nArea" required></div>
+  <div><label>اسم المشرف</label><input id="nName" required></div>
   <div><label>اسم المستخدم (إنجليزي)</label><input id="nUser" dir="ltr" required placeholder="ahmad.ali"></div>
   <div><label>كلمة المرور</label><input id="nPass" dir="ltr" value="${genPass()}" required></div>
-  <div><label>رقم الجوال (واتساب)</label><input id="nPhone" dir="ltr" placeholder="059xxxxxxx / 97259xxxxxxx"></div>
-  <div><button class="btn">إضافة</button></div></form></section>
-  <section class="card"><h3>المناطق (${list.length})</h3>${list.length ? `<div class="tw"><table><thead><tr><th>المنطقة</th><th>المشرف</th><th>اسم المستخدم</th><th>الجوال</th><th>الوعّاظ</th><th>إنجاز ${monthName(S.month)}</th><th>إجراءات</th></tr></thead><tbody>
-  ${list.map(d=>{const p=progressFor(S.entries.filter(e=>e.uid===d.uid),S.types).overall; return `<tr class="${d.active===false?'off':''}"><td>${esc(d.area||'')}${d.active===false?' <small>(موقوف)</small>':''}</td><td>${esc(d.name)}</td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td><td>${(d.staff||[]).length}</td><td class="${pCls(p)}">${p}%</td>
+  <div><label>رقم الجوال (واتساب)</label><input id="nPhone" dir="ltr" placeholder="059xxxxxxx"></div></div>
+  <div style="margin-top:12px"><b style="font-size:14px">يسجّل في</b>${secBoxes('ns_', [S.sec])}</div>
+  <div style="margin-top:10px"><button class="btn">إضافة</button></div></form></section>
+  <section class="card"><h3>مشرفو ${SC().pl} (${list.length})</h3>${list.length ? `<div class="tw"><table><thead><tr><th>المنطقة</th><th>المشرف</th><th>اسم المستخدم</th><th>الجوال</th><th>الوعّاظ</th><th>إنجاز ${monthName(S.month)}</th><th>إجراءات</th></tr></thead><tbody>
+  ${list.map(d=>{const p=progressFor(S.entries.filter(e=>e.uid===d.uid),S.types).overall; return `<tr class="${d.active===false?'off':''}"><td>${esc(d.area||'')}${d.active===false?' <small>(موقوف)</small>':''}</td><td>${esc(d.name)}${userSecs(d).length>1?`<br><small style="color:var(--muted)">${userSecs(d).map(k=>secOf(k).pl).join('، ')}</small>`:''}</td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td><td>${(d.staff||[]).length}</td><td class="${pCls(p)}">${p}%</td>
   <td style="white-space:nowrap"><button class="mini" data-act="preview" data-id="${d.uid}">👁 معاينة</button><button class="mini" data-act="editStaff" data-id="${d.uid}">الوعّاظ</button><button class="mini wa" data-act="wa" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copy" data-id="${d.uid}">نسخ بيانات الدخول</button><button class="mini" data-act="editDaee" data-id="${d.uid}">تعديل</button><button class="mini ${d.active===false?'':'danger'}" data-act="toggle" data-id="${d.uid}">${d.active===false?'تفعيل':'إيقاف'}</button></td></tr>`;}).join('')}
   </tbody></table></div>` : '<p class="empty">لم تُضف أي منطقة بعد</p>'}</section>`;
   $('#dForm').onsubmit = async ev => {
     ev.preventDefault(); const username = $('#nUser').value.trim().toLowerCase(), password = $('#nPass').value.trim();
     if (!/^[a-z0-9._-]{3,30}$/.test(username) || username===ADMIN_USER) return toast('اسم المستخدم: حروف إنجليزية وأرقام فقط (3 أحرف فأكثر)', 1);
     if (password.length < 6) return toast('كلمة المرور 6 أحرف على الأقل', 1);
-    const b = ev.target.querySelector('button'); b.disabled = true;
-    try { await API.createDaee({name:$('#nName').value.trim(), username, password, phone:$('#nPhone').value.trim(), area:$('#nArea').value.trim()}); toast('تمت إضافة المنطقة ✔'); renderAdmin(); }
+    const secs = readSecs('ns_'); if (!secs.length) return toast('اختر قسماً واحداً على الأقل يسجّل فيه', 1);
+    const b = ev.target.querySelector('button.btn'); b.disabled = true;
+    try { await API.createDaee({name:$('#nName').value.trim(), username, password, phone:$('#nPhone').value.trim(), area:$('#nArea').value.trim(), secs}); toast('تمت الإضافة ✔'); renderAdmin(); }
     catch(e){ toast(errMsg(e), 1); b.disabled = false; }
   };
-}
-/* ---- الملتقيات الدعوية ---- */
-const findF = id => [S.forums, S.allF].map(l=>(l||[]).find(x=>x.id===id)).find(Boolean);
-const forumMine = f => (f.byUid||f.uid) === S.session.uid;
-const canForum = f => S.session.role==='admin' ? (can('log') || f.uid===S.session.uid) : forumMine(f);
-function forumsTable(list, o={}){
-  if (!list.length) return '<p class="empty">لا توجد ملتقيات مسجّلة في هذا الشهر</p>';
-  return `<div class="tw"><table><thead><tr><th>التاريخ</th>${o.name?'<th>المنطقة</th>':''}<th>عنوان الملتقى</th><th>المكان</th><th>المتحدثون</th><th>الحضور</th><th></th></tr></thead><tbody>${[...list].sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0)).map(f=>`<tr><td>${esc(f.date)}<br><small>${dayName(f.date)}</small></td>${o.name?`<td>${esc(f.area||'عام')}<br><small>${esc(f.byName||f.name)}</small></td>`:''}<td>${esc(f.title)}</td><td>${esc(f.place||'')}</td><td>${esc(f.speakers||'')}</td><td>${+f.attendees||0}${(f.photoIds||[]).length?`<br><small>📷 ${f.photoIds.length}</small>`:''}</td>
-  <td style="white-space:nowrap"><button class="mini" data-act="viewForum" data-id="${f.id}">عرض</button>${canForum(f)?`<button class="mini" data-act="editForum" data-id="${f.id}">تعديل</button><button class="mini danger" data-act="delForum" data-id="${f.id}">حذف</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
-}
-function tabForums(a){
-  const zs = new Set(S.forums.map(f=>f.area).filter(Boolean));
-  a.innerHTML = monthBar('الملتقيات الدعوية — ' + monthName(S.month)) + `<div class="stats"><div class="stat"><b>${S.forums.length}</b><span>عدد الملتقيات</span></div><div class="stat"><b>${S.forums.reduce((s,f)=>s+(+f.attendees||0),0)}</b><span>مجموع الحضور</span></div><div class="stat"><b>${zs.size}</b><span>مناطق أقامت ملتقيات</span></div></div>
-  <section class="card"><div class="toolbar"><h3 style="margin:0">الملتقيات</h3><button class="btn" data-act="addForum">➕ إضافة ملتقى</button></div>${forumsTable(S.forums,{name:true})}</section>`;
-}
-function forumHTML(f, ph){
-  const st = S.settings, row = (k,v) => v ? `<tr><th>${k}</th><td style="white-space:pre-wrap">${esc(v)}</td></tr>` : '';
-  return `<div class="report"><div class="rh"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b><div>${esc(st.dept||'قسم الدعوة والإرشاد')}</div><div class="rl">تقرير ملتقى دعوي</div><h2>${esc(f.title)}</h2></div><table class="rt">${row('اليوم والتاريخ', dayName(f.date)+' '+f.date+(f.time?' — '+f.time:''))}${row('المنطقة', f.area||'عام')}${row('المكان', f.place)}${row('المتحدثون', f.speakers)}${row('عدد الحضور', String(+f.attendees||0))}${row('سجّله', f.byName||f.name)}${row('ملاحظات', f.notes)}</table>${ph===undefined && (f.photoIds||[]).length ? `<div class="rph-load" id="ph-${f.id}">جارٍ تحميل الصور…</div>` : photosHTML(ph).replace('صور الجولة','صور الملتقى')}</div>`;
-}
-function forumForm(f){
-  const adm = S.session.role==='admin', old = (f && f.photoIds)||[]; let pend = [];
-  const zs = adm ? byArea(S.daees.filter(d=>d.active!==false || (f && d.uid===f.uid))) : [];
-  openModal(`<div class="toolbar"><h2>${f?'تعديل الملتقى':'➕ إضافة ملتقى دعوي'}</h2><button type="button" class="mini" data-act="close">إغلاق ✕</button></div><form id="fmForm"><div class="grid-form">
-  <div class="full"><label>عنوان الملتقى</label><input id="fmTitle" required value="${esc(f?f.title:'')}"></div>
-  <div><label>التاريخ</label><input type="date" id="fmDate" required value="${esc(f?f.date:today())}"></div>
-  <div><label>الوقت</label><input type="time" id="fmTime" value="${esc(f?f.time||'':'')}"></div>
-  ${adm?`<div><label>المنطقة</label><select id="fmZone" ${f?'disabled':''}><option value="">عام (المديرية)</option>${zs.map(d=>`<option value="${d.uid}" ${f&&f.uid===d.uid?'selected':''}>${esc(d.area||d.name)}</option>`).join('')}</select></div>`:''}
-  <div><label>المكان</label><input id="fmPlace" value="${esc(f?f.place||'':'')}" placeholder="مثال: مسجد / قاعة / مركز إيواء"></div>
-  <div><label>عدد الحضور</label><input type="number" min="0" id="fmAtt" value="${f?+f.attendees||0:''}"></div>
-  <div class="full"><label>المتحدثون</label><input id="fmSpk" value="${esc(f?f.speakers||'':'')}" placeholder="افصل بين الأسماء بفاصلة"></div>
-  <div class="full"><label>ملاحظات (اختياري)</label><textarea id="fmNotes" rows="3">${esc(f?f.notes||'':'')}</textarea></div></div>
-  ${old.length<3?`<div style="margin-top:12px"><label class="btn ghost" style="display:inline-block;cursor:pointer;color:var(--honey-d);font-size:15px">📷 إضافة صور (حتى ${3-old.length})<input type="file" id="fmPhotos" accept="image/*" multiple hidden></label><div class="rph" id="fmPend" style="margin-top:8px"></div></div>`:''}
-  <div style="margin-top:12px"><button class="btn" id="fmSave">حفظ الملتقى</button></div></form>`);
-  const draw = () => { $('#fmPend').innerHTML = pend.map((p,i)=>`<div style="position:relative;width:110px"><img src="${p}" style="width:110px;height:90px;object-fit:cover;border-radius:8px"><button type="button" class="mini danger" data-i="${i}" style="position:absolute;top:2px;left:2px;margin:0">✕</button></div>`).join(''); };
-  if ($('#fmPhotos')){
-    $('#fmPhotos').onchange = async ev => { const files = [...ev.target.files]; ev.target.value = ''; for (const x of files){ if (old.length+pend.length >= 3){ toast('الحد الأقصى 3 صور لكل ملتقى', 1); break; } try { pend.push(await compressImg(x)); } catch(e){ toast('تعذّر قراءة إحدى الصور', 1); } } if ($('#fmPend')) draw(); };
-    $('#fmPend').onclick = ev => { const b = ev.target.closest('[data-i]'); if (b){ pend.splice(+b.dataset.i,1); draw(); } };
-  }
-  $('#fmForm').onsubmit = async ev => {
-    ev.preventDefault(); if (S.session.preview) return toast('هذه معاينة فقط — الحفظ متاح للمشرف نفسه', 1);
-    const b = $('#fmSave'), date = $('#fmDate').value, title = $('#fmTitle').value.trim(); if (!title) return toast('اكتب عنوان الملتقى', 1);
-    b.disabled = true;
-    try {
-      const me = S.session.owner ? 'المشرف العام' : S.session.name, z = adm && !f ? S.daees.find(d=>d.uid===$('#fmZone').value) : null;
-      const uid = f ? f.uid : z ? z.uid : S.session.uid, now = Date.now(), ids = pend.map(()=>API.newPhotoId());
-      const data = {title, date, month:date.slice(0,7), time:$('#fmTime').value, place:$('#fmPlace').value.trim(), attendees:Math.max(0,+$('#fmAtt').value||0), speakers:$('#fmSpk').value.trim(), notes:$('#fmNotes').value.trim(), photoIds:[...old,...ids]};
-      const ops = ids.map((pid,i)=>API.savePhoto(pid,{uid, data:pend[i], createdAt:now}));
-      ops.push(f ? API.updateEntry(f.id, data) : API.addEntry({...data, kind:'forum', uid, name:z?z.name:me, area:adm?(z?z.area||'':''):(S.session.area||''), byUid:S.session.uid, byName:me, createdAt:now}));
-      const res = await Promise.race([Promise.all(ops).then(()=>'ok'), new Promise(q=>setTimeout(()=>q('queued'), navigator.onLine ? 6000 : 300))]);
-      toast(res==='ok' ? 'تم حفظ الملتقى ✔' : 'حُفظ على جهازك ✔ وسيُرفع تلقائياً عند عودة الإنترنت');
-      $('#modalBody').innerHTML = ''; closeModal(); S.month = data.month;
-      if (adm) renderAdmin(); else { $('#mPick').value = S.month; loadDaee(); }
-    } catch(e){ toast(errMsg(e), 1); b.disabled = false; }
-  };
-}
-async function forumAct(act, id){
-  if (act === 'addForum') return forumForm();
-  const f = findF(id); if (!f) return;
-  if (act === 'editForum') return forumForm(f);
-  if (act === 'viewForum'){
-    openModal(`<div class="toolbar"><button class="btn" data-act="printForum" data-id="${id}">طباعة / PDF</button><button class="mini" data-act="close">إغلاق ✕</button></div>${forumHTML(f)}`);
-    if ((f.photoIds||[]).length){ const ph = await loadPhotos(f), box = document.getElementById('ph-'+id); if (box) box.outerHTML = photosHTML(ph).replace('صور الجولة','صور الملتقى') || '<p class="rph-load">تعذّر تحميل الصور</p>'; }
-    return;
-  }
-  if (act === 'printForum') return printEntries([f]);
-  if (S.session.preview) return toast('هذه معاينة فقط', 1);
-  if (!confirm('حذف هذا الملتقى؟')) return;
-  await API.deleteEntry(id); for (const pid of f.photoIds||[]) { try { await API.deletePhoto(pid); } catch(e){} }
-  toast('تم الحذف'); S.session.role==='admin' ? renderAdmin() : loadDaee();
-}
-/* ---- مشرفو المناطق والبحث ---- */
-const norm = t => String(t ?? '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g,' ').trim();
-function hit(q, ...fields){ const t = norm(fields.flat().filter(Boolean).join(' ')), t2 = t.replace(/ /g,''); return norm(q).split(' ').every(w => t.includes(w)) || t2.includes(norm(q).replace(/ /g,'')); }
-// رقم واتساب: إن كُتبت المقدمة (970 أو 972) بأي شكل تبقى كما هي، وإن كُتب الرقم محلياً (059…) تُضاف 970
-const waNum = p => { let n = String(p||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,''); const m = n.match(/^0*(970|972)0*(\d{8,9})$/); if (m) return m[1] + m[2]; if (n.startsWith('00')) return n.slice(2); if (/^0?5\d{8}$/.test(n)) return '970' + n.replace(/^0/,''); return n; };
-function supCard(d){
-  const es = S.entries.filter(e=>e.uid===d.uid), p = progressFor(es,S.types).overall, off = d.active===false, n = waNum(d.phone);
-  return `<div class="sup ${off?'off':''}"><div class="sup-h"><span class="av">${esc((d.name||'؟').trim()[0]||'؟')}</span><div><b>${esc(d.name)}</b><small>منطقة ${esc(d.area||'—')}${off?' (موقوف)':''}</small></div></div>
-  <div class="sup-i"><span>📱 ${d.phone?`<bdi dir="ltr">${esc(d.phone)}</bdi>`:'لم يُضف رقم الجوال'}</span><span>👤 <bdi dir="ltr">${esc(d.username)}</bdi></span><span>🕌 الوعّاظ: ${(d.staff||[]).length}</span><span>📋 جولات الشهر: ${es.reduce((s,e)=>s+(+e.count||1),0)}</span>${S.session.owner?`<span>🕒 آخر دخول: ${lastSeen(d.uid)?agoText(lastSeen(d.uid).at):'لم يُسجَّل بعد'}</span>`:''}</div>
-  <div class="bar ${p>=100?'ok':''}"><i style="width:${cap(p)}%"></i></div><small class="${pCls(p)}">إنجاز ${monthName(S.month)}: ${p}%</small>
-  <div style="margin-top:8px"><button class="mini" data-act="showDaee" data-id="${d.uid}">جولاته</button>${S.session.preview?'':`<button class="mini" data-act="preview" data-id="${d.uid}">👁 معاينة</button>`}${n?`<a class="mini wa" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://wa.me/${n}">مراسلة واتساب</a>`:''}${can('zones')?`<button class="mini" data-act="editDaee" data-id="${d.uid}">تعديل</button>`:''}</div></div>`;
-}
-const byArea = l => [...l].sort((x,y)=>(x.area||x.name||'').localeCompare(y.area||y.name||'','ar'));
-function tabSups(a){
-  const list = byArea(S.daees);
-  a.innerHTML = monthBar(`مشرفو المناطق (${list.length})`) + `<section class="card">${list.length?`<input type="search" id="supQ" placeholder="🔍 ابحث باسم المشرف أو المنطقة أو رقم الجوال" aria-label="بحث في المشرفين" style="margin-bottom:14px"><div id="supL"></div>`:'<p class="empty">لا يوجد مشرفو مناطق بعد — أضفهم من تبويب «المناطق»</p>'}</section>`;
-  if (!list.length) return;
-  const draw = () => { const l = list.filter(d=>hit($('#supQ').value, d.name, d.area, d.username, d.phone)); $('#supL').innerHTML = l.length ? `<div class="sups">${l.map(supCard).join('')}</div>` : '<p class="empty">لا نتائج مطابقة</p>'; };
-  $('#supQ').oninput = draw; draw();
-}
-function tabSearch(a){
-  a.innerHTML = `<div class="toolbar"><h2>البحث</h2></div><section class="card"><input type="search" id="gQ" value="${esc(S.q||'')}" placeholder="🔍 اكتب اسم مشرف أو واعظ أو منطقة أو جولة أو مكان" aria-label="بحث"><p style="color:var(--muted);font-size:13px;margin:8px 0 0">يبحث في المشرفين والوعّاظ وجميع الجولات والملتقيات في كل الشهور.</p></section><div id="gR"></div>`;
-  const draw = () => {
-    const q = S.q = $('#gQ').value, R = $('#gR');
-    if (norm(q).length < 2){ R.innerHTML = ''; return; }
-    const sups = byArea(S.daees).filter(d=>hit(q, d.name, d.area, d.username, d.phone));
-    const adm = can('admins') ? (S.admins||[]).filter(d=>hit(q, d.name, d.title, d.username, d.phone)) : [];
-    const staff = byArea(S.daees).flatMap(d=>(d.staff||[]).filter(n=>hit(q,n)).map(n=>({n,d})));
-    const tours = S.allE.filter(e=>hit(q, e.title, e.area, e.name, e.placeType, e.place, e.category, e.notes, e.date) || [...(e.present||[]),...(e.absentU||[]),...(e.absentE||[])].some(n=>hit(q,n))).sort((x,y)=>(y.date||'').localeCompare(x.date||''));
-    const forums = (S.allF||[]).filter(f=>hit(q, f.title, f.area||'عام', f.name, f.byName, f.place, f.speakers, f.notes, f.date));
-    const cnt = (n,d,k) => S.allE.filter(e=>e.uid===d.uid && (e[k]||[]).includes(n)).length;
-    R.innerHTML = (sups.length ? `<section class="card"><h3>مشرفو المناطق (${sups.length})</h3><div class="sups">${sups.map(supCard).join('')}</div></section>` : '')
-      + (adm.length ? `<section class="card"><h3>مشرفو الإدارة (${adm.length})</h3>${adm.map(d=>`<div><b>${esc(d.name)}</b> <small style="color:var(--muted)">${esc(adminTitle(d))}</small></div>`).join('')}</section>` : '')
-      + (staff.length ? `<section class="card"><h3>الوعّاظ (${staff.length})</h3><div class="tw"><table><thead><tr><th>الواعظ</th><th>المنطقة</th><th>المشرف</th><th>حضر</th><th>غاب بدون عذر</th><th>غاب بعذر</th></tr></thead><tbody>${staff.map(({n,d})=>`<tr><td>${esc(n)}</td><td>${esc(d.area||'')}</td><td>${esc(d.name)}</td><td>${cnt(n,d,'present')}</td><td>${cnt(n,d,'absentU')}</td><td>${cnt(n,d,'absentE')}</td></tr>`).join('')}</tbody></table></div></section>` : '')
-      + (tours.length ? `<section class="card"><h3>الجولات (${tours.length})</h3>${tours.length>100?'<p style="color:var(--muted);font-size:13px">تظهر أحدث 100 جولة؛ زد كلمة لتضييق البحث.</p>':''}${entriesTable(tours.slice(0,100),{name:true})}</section>` : '')
-      + (forums.length ? `<section class="card"><h3>الملتقيات الدعوية (${forums.length})</h3>${forumsTable(forums,{name:true})}</section>` : '')
-      || '<section class="card"><p class="empty">لا نتائج مطابقة</p></section>';
-  };
-  $('#gQ').oninput = draw; draw(); $('#gQ').focus();
 }
 function tabTypes(a){
   a.innerHTML = `<section class="card"><h3>➕ إضافة نوع نشاط</h3><form id="tForm" class="grid-form">
@@ -803,20 +661,24 @@ function tabTypes(a){
 }
 function tabAdmins(a){
   const list = [...(S.admins||[])].sort((x,y)=>(x.name||'').localeCompare(y.name||'','ar'));
-  const boxes = (pre, d) => PERMS.map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center;color:var(--brown);font-size:14px;margin:4px 0"><input type="checkbox" style="width:auto" data-perm="${k}" id="${pre}${k}" ${d ? (permOf(d,k)?'checked':'') : (k!=='admins'?'checked':'')}>${l}</label>`).join('');
-  a.innerHTML = `<section class="card"><h3>➕ إضافة مشرف</h3><p style="color:var(--muted);font-size:13px;margin-top:-6px">كل مشرف يرى لوحة المتابعة وسجل الجولات، وتحدّد له الصلاحيات الإضافية من الأسفل.</p><form id="aForm"><div class="grid-form">
+  const zl = (S.daees||[]).filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar'));
+  const boxes = (pre, d) => `<div style="margin:4px 0 8px"><small style="color:var(--muted)">الأقسام التي يراها:</small>${SECS.map(x=>`<label style="display:flex;gap:8px;align-items:center;color:var(--brown);font-size:14px;margin:4px 0"><input type="checkbox" style="width:auto" data-perm="sec_${x.id}" id="${pre}sec_${x.id}" ${d ? (permOf(d,'sec_'+x.id)?'checked':'') : 'checked'}>${x.ic} ${x.name}</label>`).join('')}</div><small style="color:var(--muted)">صلاحيات إضافية:</small>` + PERMS.map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center;color:var(--brown);font-size:14px;margin:4px 0"><input type="checkbox" style="width:auto" data-perm="${k}" id="${pre}${k}" ${d ? (permOf(d,k)?'checked':'') : (k!=='admins'?'checked':'')}>${l}</label>`).join('');
+  a.innerHTML = `<section class="card"><h3>➕ إضافة مشرف</h3><p style="color:var(--muted);font-size:13px;margin-top:-6px">حدّد الأقسام التي يراها (الجولات، الملتقيات، البرامج) والصلاحيات الإضافية من الأسفل.</p><form id="aForm"><div class="grid-form">
   <div><label>الاسم الكامل</label><input id="aName" required></div>
   <div><label>الصفة</label><input id="aTitle" placeholder="مثال: رئيس قسم الدعوة والإرشاد"></div>
   <div><label>اسم المستخدم (إنجليزي)</label><input id="aUser" dir="ltr" required placeholder="supervisor"></div>
   <div><label>كلمة المرور</label><input id="aPass" dir="ltr" value="${genPass()}" required></div>
-  <div><label>رقم الجوال (واتساب)</label><input id="aPhone" dir="ltr" placeholder="059xxxxxxx / 97259xxxxxxx"></div></div>
+  <div><label>رقم الجوال (واتساب)</label><input id="aPhone" dir="ltr" placeholder="059xxxxxxx"></div></div>
   <div style="margin-top:12px"><b style="font-size:14px">الصلاحيات</b>${boxes('ap_')}</div>
   <div style="margin-top:10px"><button class="btn">إضافة</button></div></form></section>
-  <section class="card"><h3>مشرفو الإدارة (${list.length + (S.session.owner?1:0)})</h3><div class="tw"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>الصلاحيات</th><th>إجراءات</th></tr></thead><tbody>
-  ${S.session.owner?`<tr><td><b>${esc(S.settings.ownerName || 'المشرف العام')}</b><br><small style="color:var(--honey-d)">${esc(S.settings.ownerTitle || 'مدير النظام')}</small></td><td dir="ltr">admin</td><td></td><td style="font-size:12px;color:var(--muted)">✓ كل الصلاحيات (مدير النظام)</td><td style="white-space:nowrap"><button class="mini" data-act="tab" data-id="settings">تعديل الاسم والصفة</button></td></tr>`:''}
+  <section class="card"><h3>المشرفون (${list.length + 1 + zl.length})</h3><div class="tw"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الجوال</th><th>الصلاحيات</th><th>إجراءات</th></tr></thead><tbody>
+  <tr><td><b>${esc(S.settings.ownerName || 'المشرف العام')}</b><br><small style="color:var(--honey-d)">${esc(S.settings.ownerTitle || 'مدير النظام')}</small></td><td dir="ltr">admin</td><td></td><td style="font-size:12px;color:var(--muted)">✓ كل الصلاحيات (مدير النظام)</td><td style="white-space:nowrap">${S.session.owner?`<button class="mini" data-act="tab" data-id="settings">تعديل الاسم والصفة</button>`:''}</td></tr>
   ${list.map(d=>`<tr class="${d.active===false?'off':''}"><td><b>${esc(d.name)}</b>${d.active===false?' <small>(موقوف)</small>':''}<br>${d.title?`<small style="color:var(--honey-d)">${esc(d.title)}</small>`:`<small class="chip">${roleName(d)}</small>`}</td><td dir="ltr">${esc(d.username)}</td><td dir="ltr">${esc(d.phone||'')}</td>
-  <td style="font-size:12px;color:var(--muted)">${PERMS.filter(([k])=>permOf(d,k)).map(([k,l])=>'✓ '+l.split(' (')[0]).join('<br>') || 'اطلاع فقط'}</td>
+  <td style="font-size:12px;color:var(--muted)"><b style="color:var(--brown)">يرى:</b> ${SECS.filter(x=>permOf(d,'sec_'+x.id)).map(x=>x.pl).join('، ') || '—'}<br>${PERMS.filter(([k])=>permOf(d,k)).map(([k,l])=>'✓ '+l.split(' (')[0]).join('<br>') || 'اطلاع فقط'}</td>
   <td style="white-space:nowrap">${d.uid!==S.session.uid?`<button class="mini" data-act="previewA" data-id="${d.uid}">👁 معاينة</button>`:''}<button class="mini" data-act="editA" data-id="${d.uid}">تعديل</button><button class="mini wa" data-act="waA" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copyA" data-id="${d.uid}">نسخ بيانات الدخول</button>${d.uid!==S.session.uid?`<button class="mini ${d.active===false?'':'danger'}" data-act="toggleA" data-id="${d.uid}">${d.active===false?'تفعيل':'إيقاف'}</button>`:''}</td></tr>`).join('')}
+  ${zl.length?`<tr><td colspan="5" style="background:var(--soft);font-weight:700;color:var(--brown)">مشرفو الأقسام الذين يسجّلون (${zl.length})</td></tr>`:''}
+  ${zl.map(d=>`<tr><td><b>${esc(d.name)}</b><br><small style="color:var(--honey-d)">${esc(d.title || ('مشرف ' + userSecs(d).map(k=>secOf(k).pl).join(' و') + (d.area?' — '+d.area:'')))}</small></td><td dir="ltr">${esc(d.username||'')}</td><td dir="ltr">${esc(d.phone||'')}</td><td style="font-size:12px;color:var(--muted)">✓ يسجّل: ${userSecs(d).map(k=>secOf(k).pl).join('، ')}</td>
+  <td style="white-space:nowrap"><button class="mini" data-act="preview" data-id="${d.uid}">👁 معاينة</button>${can('zones')?`<button class="mini" data-act="editDaee" data-id="${d.uid}">تعديل</button>`:''}<button class="mini wa" data-act="wa" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copy" data-id="${d.uid}">نسخ بيانات الدخول</button></td></tr>`).join('')}
   </tbody></table></div></section>`;
   S._boxes = boxes;
   $('#aForm').onsubmit = async ev => {
@@ -836,11 +698,11 @@ function tabSettings(a){
   <div><label>اسم القسم</label><input id="sDept" value="${esc(st.dept||'قسم الدعوة والإرشاد')}"></div>
   <div><label>اسم المديرية</label><input id="sDir" value="${esc(st.directorate||'')}"></div>
   ${S.session.owner?`<div><label>اسمك (يظهر في الترحيب)</label><input id="sOwnerName" value="${esc(st.ownerName||'')}" placeholder="المشرف العام"></div><div><label>صفتك</label><input id="sOwnerTitle" value="${esc(st.ownerTitle||'')}" placeholder="مدير النظام"></div>`:''}
-  <div><label>عدد الجولات المطلوبة شهرياً من كل منطقة</label><input id="sTarget" type="number" min="1" value="${+(st.target)||4}"></div>
-  <div class="full"><label>أماكن الجولات (مكان في كل سطر)</label><textarea id="sPlaces" rows="6">${esc(placesList().join('\n'))}</textarea></div>
+  ${SECS.map(x=>`<div><label>الهدف الشهري: عدد ${x.pl} لكل مشرف</label><input id="sT_${x.id}" type="number" min="1" value="${targetFor(x.id)}"></div>`).join('')}
+  <div class="full"><label>الأماكن (مكان في كل سطر)</label><textarea id="sPlaces" rows="6">${esc(placesList().join('\n'))}</textarea></div>
   <div><button class="btn">حفظ</button></div></form>
   <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--line);padding-top:14px"><span class="logoSlot"></span><div><b>شعار الموقع</b><div style="color:var(--muted);font-size:13px">يظهر في أعلى الصفحات وصفحة الدخول</div></div><label class="btn ghost" style="cursor:pointer;color:var(--honey-d);font-size:15px">🖼 تغيير الشعار<input type="file" id="logoIn" accept="image/*" hidden></label>${S.settings.logo?'<button class="btn ghost" data-act="logoReset">الشعار الأصلي</button>':''}</div></section>
-  <section class="card"><h3>تنزيل البيانات</h3><p style="color:var(--muted);font-size:14px">تنزيل كل البيانات (المناطق ومشرفوها، وأسماء الوعّاظ، وكل الجولات بحضورها وغيابها) في ملف واحد للاحتفاظ به.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="backupWord">📄 تنزيل ملف Word</button><button class="btn" data-act="backupPdf">📕 حفظ ملف PDF</button></div></section>`;
+  <section class="card"><h3>تنزيل البيانات</h3><p style="color:var(--muted);font-size:14px">تنزيل كل البيانات (المشرفون، وأسماء الوعّاظ، وكل الأنشطة التي تراها بحضورها وغيابها) في ملف واحد للاحتفاظ به.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="backupWord">📄 تنزيل ملف Word</button><button class="btn" data-act="backupPdf">📕 حفظ ملف PDF</button></div></section>`;
   applyTitle();
   $('#logoIn').onchange = async ev => {
     const f = ev.target.files[0]; if (!f) return;
@@ -853,12 +715,15 @@ function tabSettings(a){
   };
   $('#sForm').onsubmit = async ev => {
     ev.preventDefault();
-    const s = {title:$('#sTitle').value.trim(), dept:$('#sDept').value.trim(), directorate:$('#sDir').value.trim(), target:Math.max(1,+$('#sTarget').value||4), places:$('#sPlaces').value.split('\n').map(x=>x.trim()).filter(Boolean)};
+    const s = {title:$('#sTitle').value.trim(), dept:$('#sDept').value.trim(), directorate:$('#sDir').value.trim(), targets:Object.fromEntries(SECS.map(x=>[x.id, Math.max(1, +$('#sT_'+x.id).value || x.def)])), places:$('#sPlaces').value.split('\n').map(x=>x.trim()).filter(Boolean)};
     if ($('#sOwnerName')){ s.ownerName = $('#sOwnerName').value.trim(); s.ownerTitle = $('#sOwnerTitle').value.trim(); }
+    s.target = s.targets.tour;
     try { await API.saveSettings(s); Object.assign(S.settings, s); applyTitle(); enter(S.session); toast('تم الحفظ ✔'); } catch(e){ toast(errMsg(e), 1); }
   };
 }
 
+const secBoxes = (pre, sel) => SECS.map(x=>`<label style="display:flex;gap:8px;align-items:center;color:var(--brown);font-size:14px;margin:4px 0"><input type="checkbox" style="width:auto" data-sec="${x.id}" id="${pre}${x.id}" ${sel.includes(x.id)?'checked':''}>${x.ic} ${x.name}</label>`).join('');
+const readSecs = pre => SECS.map(x=>x.id).filter(k=>{ const c = document.getElementById(pre+k); return c && c.checked; });
 async function loginFields(uid){
   if (!can('admins')) return {cr:{}, html:''};
   let cr = {}; try { cr = (await API.getCreds())[uid] || {}; } catch(e){}
@@ -877,7 +742,7 @@ function startPreviewAdmin(uid){
   S.session = {...a, role:'admin', owner:false, preview:true}; S.tab = 'overview';
   enter(S.session); $('#whoRole').textContent = 'معاينة: ' + adminTitle(S.session); window.scrollTo(0,0);
 }
-const PV_OK = new Set(['tab','month','fD','fT','goSec','endPreview','help','theme','install','close','showDaee','viewEntry','viewForum','printForum','zoomImg','printEntry','printAll','csv','backup','backupPdf','backupWord','shareLink','copyLink','pickDay']);
+const PV_OK = new Set(['sec','tab','month','fD','fT','goSec','endPreview','help','theme','install','close','showDaee','viewEntry','zoomImg','printEntry','printAll','csv','backup','backupPdf','backupWord','shareLink','copyLink','pickDay']);
 const pvBlock = e => { const s = S.session; if (!s || !s.preview || s.role !== 'admin') return false;
   if (e.type === 'submit'){ e.preventDefault(); e.stopImmediatePropagation(); toast('هذه معاينة فقط — التعديل معطّل', 1); return true; }
   const el = e.target.closest && e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || PV_OK.has(el.dataset.act)) return false;
@@ -908,7 +773,7 @@ document.addEventListener('click', async e => {
       const u = ($('#lu').value||'').trim().toLowerCase();
       if (!u) return $('#lerr').textContent = 'اكتب اسم المستخدم أو بريدك أولاً، ثم اضغط «نسيت كلمة المرور؟»';
       const email = u === ADMIN_USER ? ADMIN_EMAIL : (u.includes('@') ? u : '');
-      if (!email || email.endsWith('@'+DOMAIN)) { $('#lerr').textContent = ''; openModal(`<div class="toolbar"><h2>نسيت كلمة المرور؟</h2><button class="mini" data-act="close">إغلاق ✕</button></div><p>تواصل مع المشرف العام، وهو يرسل لك كلمة المرور على واتساب من صفحة «المناطق» أو «مشرفو الإدارة».</p>`); return; }
+      if (!email || email.endsWith('@'+DOMAIN)) { $('#lerr').textContent = ''; openModal(`<div class="toolbar"><h2>نسيت كلمة المرور؟</h2><button class="mini" data-act="close">إغلاق ✕</button></div><p>تواصل مع المشرف العام، وهو يرسل لك كلمة المرور على واتساب من صفحة «المناطق» أو «المشرفون».</p>`); return; }
       if (DEMO) return toast('في الوضع التجريبي لا تُرسل رسائل');
       try { await API.resetPassword(email); $('#lerr').textContent = ''; openModal(`<div class="toolbar"><h2>تم الإرسال ✔</h2><button class="mini" data-act="close">إغلاق ✕</button></div><p>أرسلنا رابط تغيير كلمة المرور إلى بريدك <b dir="ltr">${esc(email)}</b>. افتح الرسالة (وقد تجدها في «الرسائل غير المرغوب فيها»)، واكتب كلمة مرور جديدة، ثم ارجع وادخل بها.</p>`); }
       catch(err){ $('#lerr').textContent = errMsg(err); }
@@ -926,7 +791,6 @@ document.addEventListener('click', async e => {
       <p style="color:var(--muted);font-size:13px;margin-top:12px">تسجيل الدخول يبقى محفوظاً داخل التطبيق، فلا تحتاج كتابة كلمة المرور كل مرة.</p></div>`);
       return;
     }
-    if (/^(add|edit|view|print|del)Forum$/.test(act)){ await forumAct(act, id); return; }
     if (act === 'help'){ openModal(helpHTML()); return; }
     if (act === 'theme'){ toggleTheme(); return; }
     if (act === 'preview'){ startPreview(id); return; }
@@ -940,6 +804,7 @@ document.addEventListener('click', async e => {
     if (act === 'copyLink'){ try { await navigator.clipboard.writeText(siteLink()); toast('تم نسخ الرابط ✔'); } catch(err){ prompt('انسخ الرابط:', siteLink()); } return; }
     if (act === 'logout'){ S.realSession = null; await API.signOut(); S.session = null; showLogin(); }
     else if (act === 'tab'){ S.tab = id; renderAdmin(); }
+    else if (act === 'sec'){ S.sec = id; S.filterD = ''; S.session.role === 'admin' ? renderAdmin() : renderDaee(); }
     else if (act === 'close') closeModal();
     else if (act === 'delEntry' && S.session.preview){ toast('هذه معاينة فقط', 1); }
     else if (act === 'delEntry'){
@@ -957,7 +822,7 @@ document.addEventListener('click', async e => {
       const d = S.daees.find(x=>x.uid===id), c = (await API.getCreds())[id] || {username:d.username,password:'(غير محفوظة)'};
       const msg = `السلام عليكم ورحمة الله\nالأخ ${d.name} — مشرف منطقة ${d.area||''}\nرابط منصة ${S.settings.title||'الجولات الدعوية'}:\n${siteLink()}\nاسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}`;
       if (act === 'copy'){ try { await navigator.clipboard.writeText(msg); toast('تم النسخ ✔'); } catch(err){ prompt('انسخ النص:', msg); } }
-      else { const ph = waNum(d.phone); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
+      else { let ph = String(d.phone||'').replace(/\D/g,''); if (ph.startsWith('0')) ph = '970' + ph.slice(1); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
     }
     else if (act === 'allMark'){ [...S.marks.keys()].forEach(n=>S.marks.set(n,id)); drawAtt(); }
     else if (act === 'goSec'){ const t = document.getElementById(id); if (t) t.scrollIntoView({behavior:'smooth', block:'start'}); document.querySelectorAll('.side button[data-act=goSec]').forEach(b=>b.classList.toggle('on', b===el)); }
@@ -970,13 +835,13 @@ document.addEventListener('click', async e => {
       await API.updateDaee(S.session.uid, {staff}); S.session.staff = staff; S.marks.set(n,'p'); $('#newName').value=''; drawAtt(); toast('تمت إضافة «'+n+'» لمنطقتك');
     }
     else if (act === 'viewEntry'){
-      const e = findE(id); if (!e) return;
+      const e = (S._shown||[]).find(x=>x.id===id); if (!e) return;
       openModal(`<div class="toolbar"><button class="btn" data-act="printEntry" data-id="${id}">طباعة / PDF</button><button class="mini" data-act="close">إغلاق ✕</button></div>${reportHTML(e)}`);
       if ((e.photoIds||[]).length){ const ph = await loadPhotos(e); const box = document.getElementById('ph-'+id); if (box) box.outerHTML = photosHTML(ph) || '<p class="rph-load">تعذّر تحميل الصور</p>'; }
     }
     else if (act === 'zoomImg'){ const w = window.open(''); if (w){ w.document.write(`<body style="margin:0;background:#000;display:grid;place-items:center;min-height:100vh"><img src="${el.src}" style="max-width:100%;max-height:100vh"></body>`); w.document.close(); } }
     else if (act === 'rmPhoto'){ S.pending.splice(+id,1); drawPending(); }
-    else if (act === 'printEntry'){ const e = findE(id); if (e) printEntries([e]); }
+    else if (act === 'printEntry'){ const e = (S._shown||[]).find(x=>x.id===id); if (e) printEntries([e]); }
     else if (act === 'printAll'){ if (!(S._log||[]).length) return toast('لا توجد جولات', 1); printEntries(S._log); }
     else if (act === 'editStaff'){
       const d = S.daees.find(x=>x.uid===id);
@@ -1001,7 +866,7 @@ document.addEventListener('click', async e => {
       const d = (S.admins||[]).find(x=>x.uid===id), c = (await API.getCreds())[id] || {username:d.username,password:'(غير محفوظة)'};
       const msg = `السلام عليكم ورحمة الله\nالأخ ${d.name}\nتم إنشاء حسابك مشرفاً للجولات في منصة ${S.settings.title||'الجولات الدعوية'}:\n${siteLink()}\nاسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}`;
       if (act === 'copyA'){ try { await navigator.clipboard.writeText(msg); toast('تم النسخ ✔'); } catch(err){ prompt('انسخ النص:', msg); } }
-      else { const ph = waNum(d.phone); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
+      else { let ph = String(d.phone||'').replace(/\D/g,''); if (ph.startsWith('0')) ph = '970' + ph.slice(1); window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank'); }
     }
     else if (act === 'editA'){
       const d = (S.admins||[]).find(x=>x.uid===id); const lf = await loginFields(id);
@@ -1029,10 +894,10 @@ document.addEventListener('click', async e => {
     }
     else if (act === 'editDaee'){
       const d = S.daees.find(x=>x.uid===id); const lf = await loginFields(id);
-      openModal(`<div class="toolbar"><h2>تعديل بيانات مشرف المنطقة</h2><button class="mini" data-act="close">إغلاق ✕</button></div><form id="eForm"><div class="grid-form">
+      openModal(`<div class="toolbar"><h2>تعديل بيانات المشرف</h2><button class="mini" data-act="close">إغلاق ✕</button></div><form id="eForm"><div class="grid-form">
       <div><label>الاسم</label><input id="eName" value="${esc(d.name)}" required></div><div><label>الصفة</label><input id="eTitle" value="${esc(d.title||'')}" placeholder="مثال: مشرف منطقة الرمال"></div><div><label>الجوال</label><input id="ePhone" dir="ltr" value="${esc(d.phone||'')}"></div>
-      <div><label>المنطقة</label><input id="eArea" value="${esc(d.area||'')}"></div>${lf.html}</div><div style="margin-top:10px"><button class="btn">حفظ</button></div></form>`);
-      $('#eForm').onsubmit = async ev => { ev.preventDefault(); try { const data = {name:$('#eName').value.trim(),title:$('#eTitle').value.trim(),phone:$('#ePhone').value.trim(),area:$('#eArea').value.trim()}; const nu = await saveLogin(id, lf.cr); if (nu) data.username = nu; await API.updateDaee(id,data); closeModal(); toast('تم الحفظ ✔'); renderAdmin(); } catch(err){ toast(errMsg(err),1); } };
+      <div><label>المنطقة / الجهة</label><input id="eArea" value="${esc(d.area||'')}"></div>${lf.html}</div><div style="margin-top:12px"><b style="font-size:14px">يسجّل في</b>${secBoxes('es_', userSecs(d))}</div><div style="margin-top:10px"><button class="btn">حفظ</button></div></form>`);
+      $('#eForm').onsubmit = async ev => { ev.preventDefault(); try { const data = {name:$('#eName').value.trim(),title:$('#eTitle').value.trim(),phone:$('#ePhone').value.trim(),area:$('#eArea').value.trim(), secs:readSecs('es_')}; if (!data.secs.length) return toast('اختر قسماً واحداً على الأقل', 1); const nu = await saveLogin(id, lf.cr); if (nu) data.username = nu; await API.updateDaee(id,data); closeModal(); toast('تم الحفظ ✔'); renderAdmin(); } catch(err){ toast(errMsg(err),1); } };
     }
     else if (act === 'saveType'){
       const g = f => document.querySelector(`[data-f="${f}"][data-t="${id}"]`).value;
@@ -1043,7 +908,7 @@ document.addEventListener('click', async e => {
       await API.deleteType(id); toast('تم الحذف'); renderAdmin();
     }
     else if (act === 'csv'){
-      const rows = [['التاريخ','الوقت','المنطقة','المشرف','عنوان الجولة','مكان الجولة','المكان بالتحديد','الفئة المستهدفة','عدد الحضور','الحاضرون','غائب بدون عذر','غائب بعذر','ملاحظات']].concat((S._log||[]).map(e=>[e.date,e.time,e.area,e.name,e.title,e.placeType,e.place,e.category,(e.present||[]).length,(e.present||[]).join('، '),(e.absentU||[]).join('، '),(e.absentE||[]).join('، '),e.notes]));
+      const rows = [['التاريخ','الوقت','المنطقة','المشرف','العنوان','المكان','المكان بالتحديد','الفئة المستهدفة','عدد الحضور','الحاضرون','غائب بدون عذر','غائب بعذر','ملاحظات']].concat((S._log||[]).map(e=>[e.date,e.time,e.area,e.name,e.title,e.placeType,e.place,e.category,(e.present||[]).length,(e.present||[]).join('، '),(e.absentU||[]).join('، '),(e.absentE||[]).join('، '),e.notes]));
       rows[0].unshift('اليوم'); rows.slice(1).forEach(r=>r.unshift(dayName(r[0])));
       el.disabled = true;
       try {
@@ -1051,8 +916,8 @@ document.addEventListener('click', async e => {
         const ws = XLSX.utils.aoa_to_sheet(rows.map(r=>r.map(v=>v??'')));
         ws['!cols'] = rows[0].map((h,i)=>({wch: [9,11,7,9,24,28,14,16,22,9,45,30,30,30][i] || 18}));
         const wb = XLSX.utils.book_new(); wb.Workbook = {Views:[{RTL:true}]};
-        XLSX.utils.book_append_sheet(wb, ws, 'سجل الجولات');
-        XLSX.writeFile(wb, 'سجل-الجولات-' + S.month + '.xlsx');
+        XLSX.utils.book_append_sheet(wb, ws, 'سجل ' + SC().pl);
+        XLSX.writeFile(wb, 'سجل-' + SC().pl + '-' + S.month + '.xlsx');
       } catch(err){ toast('تعذّر إنشاء ملف Excel، تحقق من الإنترنت', 1); }
       finally { el.disabled = false; }
     }
@@ -1060,8 +925,8 @@ document.addEventListener('click', async e => {
     else if (act === 'backupWord' || act === 'backupPdf'){
       el.disabled = true;
       try {
-        const [daees, entries, forums] = await Promise.all([API.listDaees(), API.allEntries(), API.allForums()]);
-        const html = backupHTML(daees, entries, forums);
+        const [daees, entries] = await Promise.all([API.listDaees(), API.allEntries(sessSecs())]);
+        const html = backupHTML(daees, entries);
         if (act === 'backupWord'){
           const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="ar" dir="rtl"><head><meta charset="utf-8"><title>نسخة احتياطية</title><style>${BK_CSS}</style></head><body dir="rtl">${html}</body></html>`;
           download('نسخة-احتياطية-الجولات-الدعوية-' + today() + '.doc', '\ufeff' + doc, 'application/msword');
@@ -1073,8 +938,8 @@ document.addEventListener('click', async e => {
       } finally { el.disabled = false; }
     }
     else if (act === 'backup'){
-      const [daees, entries, forums] = await Promise.all([API.listDaees(), API.allEntries(), API.allForums()]); const types = [];
-      download('نسخة-احتياطية-' + today() + '.json', JSON.stringify({exportedAt:new Date().toISOString(), settings:S.settings, types, daees, entries, forums}, null, 2), 'application/json');
+      const [daees, entries] = await Promise.all([API.listDaees(), API.allEntries(sessSecs())]); const types = [];
+      download('نسخة-احتياطية-' + today() + '.json', JSON.stringify({exportedAt:new Date().toISOString(), settings:S.settings, types, daees, entries}, null, 2), 'application/json');
     }
   } catch(err){ toast(errMsg(err), 1); }
 });

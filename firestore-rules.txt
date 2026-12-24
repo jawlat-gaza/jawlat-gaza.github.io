@@ -13,6 +13,13 @@ service cloud.firestore {
     function can(p) {
       return isOwner() || (isAdmin() && get(adminPath()).data.get('perms', {}).get(p, p != 'admins') == true);
     }
+    // الأقسام التي يراها المشرف: sec_tour / sec_meet / sec_prog (الافتراضي: يراها)
+    function canSec(s) {
+      return isOwner() || (isAdmin() && get(adminPath()).data.get('perms', {}).get('sec_' + s, true) == true);
+    }
+    function mySecs() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('secs', ['tour']);
+    }
     function isActiveDaee() {
       return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
@@ -58,8 +65,9 @@ service cloud.firestore {
     }
 
     match /entries/{id} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if isAdmin() || (isActiveDaee() && request.resource.data.uid == request.auth.uid);
+      allow read: if canSec(resource.data.get('typeId', 'tour')) || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isAdmin() || (isActiveDaee() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.get('typeId', 'tour') in mySecs());
       allow update, delete: if can('log') || (isActiveDaee() && resource.data.uid == request.auth.uid);
     }
   }
