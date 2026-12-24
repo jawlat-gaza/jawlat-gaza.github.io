@@ -258,6 +258,8 @@ const FB = {
   },
   resetPassword(email){ return this.auth.sendPasswordResetEmail(email); },
   restore(){ return new Promise(res => { const un = this.auth.onAuthStateChanged(async u => { un(); if (!u) return res(null); try { res(await this.session(u)); } catch(e){ res(null); } }); }); },
+  async logVisit(s){ const r = this.db.collection('visits').doc(s.uid), d = await r.get(), x = d.exists ? d.data() : {}; if (Date.now() - (x.last||0) < 18e5) return; await r.set({name:s.name||'', last:Date.now(), count:(x.count||0)+1}); },
+  async listVisits(){ const m = {}; (await this.db.collection('visits').get()).docs.forEach(d=>m[d.id]=d.data()); return m; },
   signOut(){ return this.auth.signOut(); },
   async getSettings(){ const d = await this.db.collection('settings').doc('main').get(); return d.exists ? d.data() : {}; },
   saveSettings(s){ return this.db.collection('settings').doc('main').set(s, {merge:true}); },
@@ -324,6 +326,8 @@ const Demo = {
   },
   async restore(){ try { return JSON.parse(sessionStorage.getItem('dawah_demo_s')); } catch(e){ return this.cur; } },
   async signOut(){ this.cur=null; try { sessionStorage.removeItem('dawah_demo_s'); } catch(e){} },
+  async logVisit(s){ const d = this.load(), v = d.visits = d.visits||{}, x = v[s.uid]||{}; if (Date.now() - (x.last||0) < 18e5) return; v[s.uid] = {name:s.name, last:Date.now(), count:(x.count||0)+1}; this.save(); },
+  async listVisits(){ return {...(this.load().visits||{})}; },
   async getSettings(){ return {...this.load().settings}; },
   async saveSettings(s){ Object.assign(this.load().settings, s); this.save(); },
   async listTypes(){ return this.load().types.map(t=>({...t})).sort((a,b)=>(a.order||0)-(b.order||0)); },
@@ -423,7 +427,7 @@ function reportHTML(e, ph){
   if (e.typeId === 'prog') return progReport(e, ph);
   const box = (t,arr,c) => `<div class="rb ${c}"><b>${t} (${(arr||[]).length})</b>${(arr||[]).length?`<ul>${arr.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p>لا أسماء</p>'}</div>`;
   const st = S.settings;
-  return `<div class="report"><div class="rh"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b><div>${esc(st.dept||'قسم الدعوة والإرشاد')}</div><div class="rl">تقرير ${secOf(e.typeId).single}</div><h2>${esc(e.title||secOf(e.typeId).single)}</h2></div>
+  return `<div class="report">${headHTML(e.typeId||'tour')}<div class="rh"><div class="rl">تقرير ${secOf(e.typeId).single}</div><h2>${esc(e.title||secOf(e.typeId).single)}</h2></div>
   <table class="rt">  <tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)}</td><th>الوقت</th><td dir="ltr">${esc(e.time||'')}</td></tr>
   <tr><th>المنطقة</th><td>${esc(e.area||'')}</td><th>المشرف</th><td>${esc(e.name)}</td></tr>
   <tr><th>المكان</th><td>${esc(e.placeType||'')} ${e.place?'— '+esc(e.place):''}</td><th>الفئة المستهدفة</th><td>${esc(e.category||'')}</td></tr></table>
@@ -435,21 +439,28 @@ async function printEntries(list){
   w.document.write('<p style="font-family:Tahoma;text-align:center;margin-top:40px" dir="rtl">جارٍ تجهيز التقرير…</p>');
   const phs = await Promise.all(list.map(e=>loadPhotos(e)));
   w.document.open();
-  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير ${SC().single}</title><style>${REPORT_CSS} body{font-family:Tahoma,Arial,sans-serif;margin:20px} .report+.report{page-break-before:always} @media print{button{display:none}}</style></head><body><button onclick="print()" style="padding:10px 18px;margin-bottom:12px">طباعة / حفظ PDF</button>${list.map((e,i)=>reportHTML(e,phs[i])).join('')}</body></html>`);
+  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير ${SC().single}</title>${PR_HEAD}<style>${REPORT_CSS} ${PR_CSS} body{margin:20px} .report+.report{page-break-before:always} @media print{button{display:none}}</style></head><body><button onclick="print()" style="padding:10px 18px;margin-bottom:12px">طباعة / حفظ PDF</button>${list.map((e,i)=>reportHTML(e,phs[i])).join('')}</body></html>`);
   w.document.close();
 }
-const BK_CSS = `body{font-family:Tahoma,Arial,sans-serif;color:#4A3117;direction:rtl;font-size:12pt}h1{text-align:center;font-size:18pt;margin:4px 0}h2{font-size:14pt;color:#9A6414;border-bottom:2px solid #C98A1E;padding-bottom:3px;margin-top:22px}h3{font-size:12pt;margin:14px 0 4px}.c{text-align:center;color:#8A7356}table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #D9C7A5;padding:4px 6px;text-align:right;vertical-align:top;font-size:10.5pt}th{background:#FFF4DC}.tour{page-break-inside:avoid;margin-bottom:12px}`;
+/* الترويسة الموحدة لكل ما يُطبع أو يُصدَّر */
+const LH_CSS = `.lh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;border-bottom:3px double #C98A1E;padding-bottom:10px;margin-bottom:12px;color:#4A3117}.lh b{display:block;color:#7A4E10;font-size:16px}.lh div{line-height:1.8;font-size:14px}.lh div:last-child{text-align:left;font-size:13px}.lh img{width:84px;height:84px;object-fit:contain;border-radius:50%}`;
+const headLines = sec => { const st = S.settings, d = DIVS.find(x=>x[1].includes(sec)); return [st.directorate || 'مديرية أوقاف غزة', (st.dept || 'قسم الدعوة والإرشاد').split(/\s+[-–—]\s+/)[0], d ? d[0] : ''].filter(Boolean); };
+const logoURL = () => /^data:image/.test(S.settings.logo||'') ? S.settings.logo : new URL('logo.png', location.href).href;
+const headHTML = (sec, info) => { const [a,...r] = headLines(sec); return `<div class="lh"><div><b>${esc(a)}</b>${r.map(esc).join('<br>')}</div><img src="${logoURL()}" alt=""><div>${info || `تاريخ الإصدار:<br>${dayName(today())} ${today()}`}</div></div>`; };
+const PR_HEAD = '<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700&family=Readex+Pro:wght@400;600&display=swap" rel="stylesheet">';
+const PR_CSS = `*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:'Readex Pro',Tahoma,Arial,sans-serif!important}h1,h2{font-family:Alexandria,Tahoma,sans-serif}tr:nth-child(even) td{background:#FFFBF2}@page{margin:12mm}`;
+const BK_CSS = LH_CSS + `body{font-family:Tahoma,Arial,sans-serif;color:#4A3117;direction:rtl;font-size:12pt}h1{text-align:center;font-size:18pt;margin:4px 0}h2{font-size:14pt;color:#9A6414;border-bottom:2px solid #C98A1E;padding-bottom:3px;margin-top:22px}h3{font-size:12pt;margin:14px 0 4px}.c{text-align:center;color:#8A7356}table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border:1px solid #D9C7A5;padding:4px 6px;text-align:right;vertical-align:top;font-size:10.5pt}th{background:#FFF4DC}.tour{page-break-inside:avoid;margin-bottom:12px}`;
 function backupHTML(daees, entries){
   const st = S.settings, zs = [...daees].sort((a,b)=>(a.area||'').localeCompare(b.area||'','ar'));
   const es = [...entries].sort((a,b)=>(a.date||'').localeCompare(b.date||'') || (a.createdAt||0)-(b.createdAt||0));
   const cnt = uid => es.filter(e=>e.uid===uid).length, j = a => esc((a||[]).join('، ')) || '—';
-  let h = `<p class="c"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b> — ${esc(st.dept||'قسم الدعوة والإرشاد')}</p><h1>نسخة احتياطية — ${esc(siteTitle())}</h1><p class="c">تاريخ التنزيل: ${dayName(today())} ${today()} · عدد المناطق: ${zs.length} · عدد الأنشطة: ${es.length}</p>`;
+  let h = `${headHTML('')}<h1>نسخة احتياطية — ${esc(siteTitle())}</h1><p class="c">تاريخ التنزيل: ${dayName(today())} ${today()} · عدد المناطق: ${zs.length} · عدد الأنشطة: ${es.length}</p>`;
   h += `<h2>أولاً: المناطق ومشرفوها</h2><table><tr><th>#</th><th>المنطقة</th><th>المشرف</th><th>اسم المستخدم</th><th>الجوال</th><th>عدد الوعّاظ</th><th>عدد الأنشطة</th><th>الحالة</th></tr>${zs.map((d,i)=>`<tr><td>${i+1}</td><td>${esc(d.area||'')}</td><td>${esc(d.name)}</td><td>${esc(d.username)}</td><td>${esc(d.phone||'')}</td><td>${(d.staff||[]).length}</td><td>${cnt(d.uid)}</td><td>${d.active===false?'موقوف':'نشط'}</td></tr>`).join('')}</table>`;
   h += `<h2>ثانياً: أسماء الوعّاظ في كل منطقة</h2>${zs.map(d=>`<h3>منطقة ${esc(d.area||'')} (${(d.staff||[]).length})</h3><table><tr>${(d.staff||[]).map((n,i)=>`${i&&i%3===0?'</tr><tr>':''}<td>${i+1}. ${esc(n)}</td>`).join('') || '<td>لا أسماء</td>'}</tr></table>`).join('')}`;
   h += `<h2>ثالثاً: الأنشطة المسجّلة</h2>${es.length ? es.map((e,i)=>e.typeId==='prog' ? `<div class="tour"><table><tr><th style="width:18%">${i+1}. برنامج دعوي</th><td colspan="3"><b>${esc(pType(e))}${e.title?' — '+esc(e.title):''}</b></td></tr><tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)}</td><th style="width:16%">الموعد</th><td>${esc(slotName(e))}</td></tr><tr><th>المسجد</th><td>${esc(e.mosque||e.place||'—')}${e.area?' — '+esc(e.area):''}</td><th>الداعية</th><td>${esc(e.daee||'—')}</td></tr>${e.notes?`<tr><th>ملاحظات</th><td colspan="3">${esc(e.notes)}</td></tr>`:''}</table></div>` : `<div class="tour"><table><tr><th style="width:18%">${i+1}. ${secOf(e.typeId).single}</th><td colspan="3"><b>${esc(e.title||secOf(e.typeId).single)}</b></td></tr><tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)} ${e.time?'— '+esc(e.time):''}</td><th style="width:16%">المنطقة / المشرف</th><td>${esc(e.area||'')} — ${esc(e.name)}</td></tr><tr><th>المكان</th><td>${esc(e.placeType||'')}${e.place?' — '+esc(e.place):''}</td><th>الفئة المستهدفة</th><td>${esc(e.category||'')}</td></tr><tr><th>حاضر (${(e.present||[]).length})</th><td colspan="3">${j(e.present)}</td></tr><tr><th>غائب بدون عذر (${(e.absentU||[]).length})</th><td colspan="3">${j(e.absentU)}</td></tr><tr><th>غائب بعذر (${(e.absentE||[]).length})</th><td colspan="3">${j(e.absentE)}</td></tr>${e.notes?`<tr><th>ملاحظات</th><td colspan="3">${esc(e.notes)}</td></tr>`:''}</table></div>`).join('') : '<p>لا توجد أنشطة مسجّلة بعد.</p>'}`;
   return h + `<p class="c" style="margin-top:20px;font-size:10pt">جميع الحقوق محفوظة — إعداد أ. أنس حسام عكيلة</p>`;
 }
-const REPORT_CSS = `.rph{display:flex;gap:8px;flex-wrap:wrap}.rph .dl{display:block;text-align:center;font-size:13px;color:#9A6414;margin-top:4px;text-decoration:none}@media print{.rph .dl{display:none}}.rph img{width:calc(33.3% - 6px);min-width:140px;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid #EBDDC2;cursor:zoom-in;break-inside:avoid}.rph-load{color:#8A7356;font-size:13px;margin-top:10px}.report{color:#4A3117;font-size:14px}.rh{text-align:center;border-top:4px solid #C98A1E;border-bottom:1px solid #EBDDC2;padding:10px;margin-bottom:10px}.rh b{font-size:17px}.rl{font-size:12px;color:#9A6414;margin-top:6px}.rh h2{margin:2px 0 0;font-size:19px}.rt{width:100%;border-collapse:collapse;margin-bottom:10px}.rt th,.rt td{border:1px solid #EBDDC2;padding:6px 8px;text-align:right}.rt th{background:#FFF4DC;width:16%;font-weight:500}.rbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rb{border:1px solid #EBDDC2;border-radius:8px;padding:6px 8px}.rb ul{margin:4px 0 0;padding-inline-start:18px}.rb p{margin:4px 0 0;color:#8A7356}.rb.p b{color:#3E8E5A}.rb.u b{color:#C2503D}.rb.x b{color:#9A6414}@media(max-width:600px){.rbs{grid-template-columns:1fr}}`;
+const REPORT_CSS = LH_CSS + `.rh{border-top:0!important;border-bottom:0!important;padding:0 0 6px!important}.rph{display:flex;gap:8px;flex-wrap:wrap}.rph .dl{display:block;text-align:center;font-size:13px;color:#9A6414;margin-top:4px;text-decoration:none}@media print{.rph .dl{display:none}}.rph img{width:calc(33.3% - 6px);min-width:140px;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid #EBDDC2;cursor:zoom-in;break-inside:avoid}.rph-load{color:#8A7356;font-size:13px;margin-top:10px}.report{color:#4A3117;font-size:14px}.rh{text-align:center;border-top:4px solid #C98A1E;border-bottom:1px solid #EBDDC2;padding:10px;margin-bottom:10px}.rh b{font-size:17px}.rl{font-size:12px;color:#9A6414;margin-top:6px}.rh h2{margin:2px 0 0;font-size:19px}.rt{width:100%;border-collapse:collapse;margin-bottom:10px}.rt th,.rt td{border:1px solid #EBDDC2;padding:6px 8px;text-align:right}.rt th{background:#FFF4DC;width:16%;font-weight:500}.rbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rb{border:1px solid #EBDDC2;border-radius:8px;padding:6px 8px}.rb ul{margin:4px 0 0;padding-inline-start:18px}.rb p{margin:4px 0 0;color:#8A7356}.rb.p b{color:#3E8E5A}.rb.u b{color:#C2503D}.rb.x b{color:#9A6414}@media(max-width:600px){.rbs{grid-template-columns:1fr}}`;
 function download(name, text, type){ const b = new Blob([text],{type}); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); }
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function dayName(d){ const x=new Date((d||'')+'T00:00:00'); return isNaN(x)?'':DAYS[x.getDay()]; }
@@ -510,8 +521,16 @@ function adminTitle(s){ return s.owner ? (S.settings.ownerTitle || 'مدير ا�
 /* نصيحة اليوم للداعية: سطر واحد يتغيّر كل يوم */
 const TIPS = ['أخلص نيتك قبل أن تبدأ، فبركة الكلمة من صدق صاحبها.','ابدأ بالسلام والابتسامة قبل الموعظة.','كن قدوة بفعلك قبل قولك.','أوجز؛ فالموعظة القصيرة أثبت في القلوب.','حضّر درسك جيداً، ولو كان خمس دقائق.','خاطب الناس بما يفهمون، وعلى قدر أحوالهم.','ارفق بمن تدعوه، فالرفق يفتح ما لا تفتحه الشدة.','تثبّت من الحديث قبل أن ترويه.','استمع للناس أكثر مما تتكلم.','اختر الوقت المناسب، ولا تُثقل على متعب أو مشغول.','ادعُ لمن تدعوهم بأسمائهم في سجودك.','قل «لا أعلم» فيما لا تعلم، ولا تفتِ بغير علم.','بشّر الناس وافتح لهم باب الأمل، خاصة في الشدة.','انصح سراً، ولا تُحرج أحداً أمام الناس.','ركّز على فكرة واحدة واضحة في كل لقاء.','اصبر على النتائج، فعليك البلاغ والهداية من الله.','اجعل لك ورداً من القرآن لا تتركه مهما انشغلت.','تفقّد المرضى والمحتاجين، فالمواساة دعوة صامتة.','ابتعد عن الجدال، وإن كنت محقاً.','اختم لقاءك بعمل يسير يطبّقه الناس اليوم.','اقترب من الشباب، واسألهم عن أحوالهم قبل نصحهم.','تعاون مع إخوانك الدعاة، فالعمل الجماعي أبقى أثراً.','راجع نفسك بعد كل درس: ما الذي أحسنته وما الذي أحسّنه؟','اشكر من أعانك، ولو بكلمة.','احفظ وقت الناس: ابدأ في الموعد وانتهِ في الموعد.','اجعل للأطفال نصيباً من كلامك وابتسامتك.','لا تستصغر كلمة طيبة، فقد تغيّر حياة إنسان.','اربط موعظتك بواقع الناس وحاجاتهم.'];
 function showTip(){ const L = (S.settings.tips && S.settings.tips.length) ? S.settings.tips : TIPS, n = Math.floor(Date.parse(today()) / 864e5), t = $('#tip'); t.innerHTML = '💡 <b>نصيحة اليوم للداعية:</b> ' + esc(L[n % L.length]); t.classList.remove('hidden'); }
+/* سجل الدخول: مرة واحدة لكل زيارة (إن مرّ نصف ساعة على السابقة) */
+const fmtVisit = t => { const d = new Date(t), p = n => String(n).padStart(2,'0'), ds = d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()), h = d.getHours(); return (ds === today() ? 'اليوم' : dayName(ds)+' '+ds) + ' — ' + (h%12||12) + ':' + p(d.getMinutes()) + (h<12?' ص':' م'); };
+async function drawVisits(){
+  const b = $('#visits'); if (!b) return; let v; try { v = await API.listVisits(); } catch(e){ b.innerHTML = '<p class="empty">تعذّر تحميل سجل الدخول</p>'; return; }
+  const all = [...(S.admins||[]).map(a=>({uid:a.uid, name:a.name, role:a.title||roleName(a)})), ...(S.daees||[]).map(d=>({uid:d.uid, name:d.name, role:d.title || (isSpec(d) ? specName(d) : 'مشرف منطقة '+(d.area||''))}))].map(x=>({...x, ...(v[x.uid]?{last:v[x.uid].last, count:v[x.uid].count}:{last:0,count:0})})).sort((a,b)=>b.last-a.last || a.name.localeCompare(b.name,'ar'));
+  const n = all.filter(x=>x.last).length;
+  b.innerHTML = `<p style="color:var(--muted);font-size:13px;margin-top:-6px">دخل ${n} من ${all.length} — العدّ من يوم إضافة هذه الميزة.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الصفة</th><th>آخر دخول</th><th>عدد مرات الدخول</th></tr></thead><tbody>${all.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.role)}</td><td>${x.last ? fmtVisit(x.last) : '<span class="p-lo">لم يدخل بعد</span>'}</td><td>${x.count}</td></tr>`).join('')}</tbody></table></div>`;
+}
 function enter(s){
-  showTip();
+  showTip(); if (!s.preview && !S.realSession) API.logVisit(s).catch(()=>{});
   S.session = s; $('#hdr').classList.remove('hidden');
   $('#whoName').textContent = s.role==='admin' ? adminName(s) : s.name; $('#whoRole').textContent = s.role!=='admin' ? (s.title || specName(s)) : adminTitle(s);
   applyTitle(); syncTheme();
@@ -678,10 +697,19 @@ const pRow = e => [dayName(e.date),e.date,slotName(e),pType(e),e.title,e.mosque|
 const PW = [9,11,16,24,26,24,14,28,36,24];
 function sumSheet(kind, list){ const types = groupBy(list,pType).map(x=>x.name); return [[KINDS[kind].one, ...types, 'المجموع', goalOf(kind)?'نسبة الإنجاز من الهدف':'النسبة من المجموع'], ...kindRows(kind,list).map(r=>[r.name, ...types.map(t=>r.types[t]||0), r.n, r.p+'%'])]; }
 async function saveXls(name, sheets){
-  if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
-  const wb = XLSX.utils.book_new(); wb.Workbook = {Views:[{RTL:true}]};
-  sheets.forEach(([n,rows,w])=>{ const ws = XLSX.utils.aoa_to_sheet(rows.map(r=>r.map(v=>v??''))); ws['!cols'] = rows[0].map((h,i)=>({wch: w ? w[i] : (i ? Math.max(10, String(h).length+2) : 30)})); XLSX.utils.book_append_sheet(wb, ws, n); });
-  XLSX.writeFile(wb, name.replace(/[\\/:*?"<>|]/g,'-') + '.xlsx');
+  if (!window.ExcelJS) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
+  const wb = new ExcelJS.Workbook(), F = 'Arial', line = {style:'thin', color:{argb:'FFD9C7A5'}}, box = {top:line,left:line,bottom:line,right:line}, fill = c => ({type:'pattern', pattern:'solid', fgColor:{argb:c}});
+  let img = null; try { const b = await (await fetch(logoURL())).blob(), u = await new Promise((ok,no)=>{ const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); }); img = wb.addImage({base64:u, extension:/jpe?g/.test(b.type)?'jpeg':'png'}); } catch(e){}
+  sheets.forEach(([n,rows,w])=>{
+    const c = rows[0].length, ws = wb.addWorksheet(n, {views:[{rightToLeft:true, state:'frozen', ySplit:6, showGridLines:false}], pageSetup:{paperSize:9, orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0, printTitlesRow:'6:6', margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}}, headerFooter:{oddFooter:'&C&P / &N'}});
+    rows[0].forEach((h,i)=>{ ws.getColumn(i+1).width = w ? w[i] : (i ? Math.max(11, String(h).length+3) : 32); });
+    [...headLines(S.sec), '', '', ''].slice(0,3).concat(n + ' — ' + monthName(S.month)).forEach((t,i)=>{ const r = i+1; if (c > 1) ws.mergeCells(r,1,r,c); const x = ws.getCell(r,1); x.value = t; x.alignment = {horizontal:'center', vertical:'middle', readingOrder:'rtl'}; x.font = {name:F, bold:i!==1&&i!==2, size:i===3?15:13, color:{argb:i===3?'FF9A6414':'FF4A3117'}}; ws.getRow(r).height = i===3?28:21; });
+    if (img !== null) ws.addImage(img, {tl:{col:.15,row:.1}, ext:{width:74,height:74}});
+    ws.getRow(5).height = 6;
+    rows.forEach((r,ri)=>r.forEach((v,i)=>{ const x = ws.getCell(ri+6,i+1); x.value = v ?? ''; x.border = box; x.alignment = {horizontal: typeof v === 'number' || /^\d+%$/.test(v) ? 'center' : 'right', vertical:'middle', wrapText:true, readingOrder:'rtl'}; x.font = {name:F, size:11, color:{argb:'FF4A3117'}}; if (!ri){ x.fill = fill('FFC98A1E'); x.font = {name:F, size:12, bold:true, color:{argb:'FFFFFFFF'}}; x.alignment = {horizontal:'center', vertical:'middle', wrapText:true}; } else if (ri % 2 === 0) x.fill = fill('FFFFF8E8'); }));
+    ws.getRow(6).height = 26; if (rows.length > 1) ws.autoFilter = {from:{row:6,column:1}, to:{row:5+rows.length,column:c}};
+  });
+  const u = URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})), a = document.createElement('a'); a.href = u; a.download = name.replace(/[\\/:*?"<>|]/g,'-') + '.xlsx'; a.click(); setTimeout(()=>URL.revokeObjectURL(u), 3000);
 }
 async function progXls(id){
   const k = id.indexOf('|');
@@ -693,7 +721,7 @@ async function progXls(id){
 const listTbl = (list, skip) => `<table><tr><th>#</th><th>اليوم والتاريخ</th><th>الموعد</th><th>النوع</th>${skip==='mosque'?'':'<th>المسجد</th>'}${skip==='daee'?'':'<th>الداعية</th>'}<th>ملاحظات</th></tr>${list.map((e,i)=>`<tr><td>${i+1}</td><td>${dayName(e.date)} ${esc(e.date)}</td><td>${esc(slotName(e))}</td><td>${esc(pType(e))}${e.title?'<br>'+esc(e.title):''}</td>${skip==='mosque'?'':`<td>${esc(e.mosque||e.place||'')}${e.area?' — '+esc(e.area):''}</td>`}${skip==='daee'?'':`<td>${esc(e.daee||'')}</td>`}<td>${esc(e.notes||'')}</td></tr>`).join('')}</table>`;
 function printDoc(title, body){
   const w = window.open('', '_blank'); if (!w) return toast('اسمح بالنوافذ المنبثقة للطباعة', 1);
-  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${BK_CSS} body{margin:20px} tr{page-break-inside:avoid} h2,h3{page-break-after:avoid} @media print{button{display:none}}</style></head><body><button onclick="print()" style="padding:10px 18px">طباعة / حفظ PDF</button><p class="c"><b>${esc(S.settings.directorate||'مديرية أوقاف غزة')}</b> — ${esc(S.settings.dept||'قسم الدعوة والإرشاد')} — شعبة الدعوة المسجدية</p><h1>${esc(title)}</h1>${body}</body></html>`);
+  w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(title)}</title>${PR_HEAD}<style>${BK_CSS} ${PR_CSS} @page{size:A4 landscape} body{margin:20px} tr{page-break-inside:avoid} h2,h3{page-break-after:avoid} @media print{button{display:none}}</style></head><body><button onclick="print()" style="padding:10px 18px">طباعة / حفظ PDF</button>${headHTML(S.sec)}<h1>${esc(title)}</h1>${body}</body></html>`);
   w.document.close();
 }
 function progPdf(id){
@@ -782,7 +810,7 @@ function progCell(id){
 }
 function progReport(e, ph){
   const st = S.settings;
-  return `<div class="report"><div class="rh"><b>${esc(st.directorate||'مديرية أوقاف غزة')}</b><div>${esc(st.dept||'قسم الدعوة والإرشاد')} — شعبة الدعوة المسجدية</div><div class="rl">تقرير برنامج دعوي</div><h2>${esc(e.title||pType(e))}</h2></div>
+  return `<div class="report">${headHTML('prog')}<div class="rh"><div class="rl">تقرير برنامج دعوي</div><h2>${esc(e.title||pType(e))}</h2></div>
   <table class="rt"><tr><th>النوع</th><td>${esc(pType(e))}</td><th>الداعية</th><td>${esc(e.daee||'—')}</td></tr><tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)}</td><th>الموعد</th><td>${esc(slotName(e))}</td></tr><tr><th>المسجد</th><td>${esc(e.mosque||e.place||'—')}</td><th>المنطقة</th><td>${esc(e.area||'—')}</td></tr><tr><th>سجّله</th><td colspan="3">${esc(e.name||'')}</td></tr></table>
   <h3 style="margin:12px 0 4px">الملاحظات</h3><p style="white-space:pre-wrap;margin:0">${esc(e.notes||'لا توجد ملاحظات.')}</p>${ph===undefined && (e.photoIds||[]).length ? `<div class="rph-load" id="ph-${e.id}">جارٍ تحميل الصور…</div>` : photosHTML(ph)}</div>`;
 }
@@ -837,13 +865,23 @@ function tabOverview(a){
   <td style="min-width:130px"><b class="${pCls(r.pr.overall)}">${r.pr.overall}%</b><div class="bar ${r.pr.overall>=100?'ok':''}"><i style="width:${r.pr.overall}%"></i></div></td></tr>`).join('')}
   </tbody></table></div>` : '<p class="empty">لا توجد مناطق بعد — أضفها من تبويب «المناطق»</p>'}</section>`;
 }
+/* إحصائية المناطق أو المشرفين للجولات والملتقيات */
+function sumRows(){
+  const t = targetFor(S.sec), m = new Map(activeDaees().map(d=>[d.uid,[d.area||'',d.name]])); S.entries.forEach(e=>{ if (!m.has(e.uid)) m.set(e.uid,[e.area||'',e.name]); });
+  return [['المنطقة / الجهة','المشرف','عدد '+SC().pl,'الهدف','نسبة الإنجاز','مجموع الحضور'], ...[...m].map(([u,[a,n]])=>{ const l = S.entries.filter(e=>e.uid===u); return [a,n,l.length,t,pct(l.length,t)+'%',l.reduce((s,e)=>s+(e.present||[]).length,0)]; }).sort((x,y)=>y[2]-x[2])];
+}
+const rowsTbl = rows => `<table>${rows.map((r,i)=>`<tr>${r.map(v=>i?`<td>${esc(v)}</td>`:`<th>${esc(v)}</th>`).join('')}</tr>`).join('')}</table>`;
+function secPdf(){
+  const l = [...(S.tab==='log' ? S._log||[] : S.entries)].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  printDoc(`كشف ${SC().name} — ${monthName(S.month)}`, `<p class="c">عدد ${SC().pl}: ${l.length} · مجموع الحضور: ${l.reduce((s,e)=>s+(e.present||[]).length,0)}</p><h2>الإحصائية</h2>${rowsTbl(sumRows())}<h2>التفاصيل</h2>${l.length ? rowsTbl([['#','اليوم والتاريخ','الوقت','المنطقة','المشرف','العنوان','المكان','الفئة المستهدفة','الحضور','ملاحظات'], ...l.map((e,i)=>[i+1,dayName(e.date)+' '+e.date,e.time,e.area,e.name,e.title,[e.placeType,e.place].filter(Boolean).join(' — '),e.category,att(e),e.notes])]) : '<p class="c">لا توجد أنشطة مسجّلة في هذا الشهر.</p>'}`);
+}
 function tabLog(a){
   if (S.sec === 'prog') return progLog(a);
   let list = S.entries;
   if (S.filterD) list = list.filter(e=>e.uid===S.filterD);
   a.innerHTML = monthBar('سجل ' + SC().pl + ' — ' + monthName(S.month)) + `<section class="card"><div class="grid-form" style="margin-bottom:14px">
   <div><label>المنطقة</label><select data-act="fD"><option value="">الجميع</option>${secDaees().map(d=>`<option value="${d.uid}" ${S.filterD===d.uid?'selected':''}>${esc(d.area||d.name)}</option>`).join('')}</select></div>
-  <div style="display:flex;gap:6px"><button class="btn ghost" data-act="csv">📊 تنزيل Excel</button><button class="btn ghost" data-act="printAll">طباعة الكل / PDF</button></div></div>${entriesTable(list,{name:true,del:can('log')})}</section>`;
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-act="csv">📊 تنزيل Excel</button><button class="btn ghost" data-act="secPdf">🖨 كشف PDF</button><button class="btn ghost" data-act="printAll">تقارير مفصّلة PDF</button></div></div>${entriesTable(list,{name:true,del:can('log')})}</section>`;
   S._log = list;
 }
 function tabDaees(a){
@@ -909,7 +947,8 @@ function tabAdmins(a){
   ${zl.length?`<tr><td colspan="5" style="background:var(--soft);font-weight:700;color:var(--brown)">مشرفو الأقسام الذين يسجّلون (${zl.length})</td></tr>`:''}
   ${zl.map(d=>`<tr><td><b>${esc(d.name)}</b><br><small style="color:var(--honey-d)">${esc(d.title || ('مشرف ' + userSecs(d).map(k=>secOf(k).pl).join(' و') + (d.area?' — '+d.area:'')))}</small></td><td dir="ltr">${esc(d.username||'')}</td><td dir="ltr">${esc(d.phone||'')}</td><td style="font-size:12px;color:var(--muted)">✓ يسجّل: ${userSecs(d).map(k=>secOf(k).pl).join('، ')}</td>
   <td style="white-space:nowrap"><button class="mini" data-act="preview" data-id="${d.uid}">👁 معاينة</button>${can('zones')?`<button class="mini" data-act="editDaee" data-id="${d.uid}">تعديل</button>`:''}<button class="mini wa" data-act="wa" data-id="${d.uid}">واتساب</button><button class="mini" data-act="copy" data-id="${d.uid}">نسخ بيانات الدخول</button></td></tr>`).join('')}
-  </tbody></table></div></section>`;
+  </tbody></table></div></section><section class="card"><h3>🕘 سجل الدخول</h3><div id="visits" class="loading">جارٍ التحميل…</div></section>`;
+  drawVisits().then(()=>{ const b = $('#visits'); if (b) b.className = ''; });
   S._boxes = boxes;
   $('#aForm').onsubmit = async ev => {
     ev.preventDefault(); const username = $('#aUser').value.trim().toLowerCase(), password = $('#aPass').value.trim();
@@ -976,7 +1015,7 @@ function startPreviewAdmin(uid){
   S.session = {...a, role:'admin', owner:false, preview:true}; S.tab = 'overview';
   enter(S.session); $('#whoRole').textContent = 'معاينة: ' + adminTitle(S.session); window.scrollTo(0,0);
 }
-const PV_OK = new Set(['sec','tab','month','fD','fT','goSec','progView','progWeek','progCell','progOne','progXls','progPdf','endPreview','help','theme','install','close','showDaee','viewEntry','zoomImg','printEntry','printAll','csv','backup','backupPdf','backupWord','shareLink','copyLink','pickDay']);
+const PV_OK = new Set(['sec','tab','month','fD','fT','goSec','progView','progWeek','progCell','progOne','progXls','progPdf','secPdf','endPreview','help','theme','install','close','showDaee','viewEntry','zoomImg','printEntry','printAll','csv','backup','backupPdf','backupWord','shareLink','copyLink','pickDay']);
 const pvBlock = e => { const s = S.session; if (!s || !s.preview || s.role !== 'admin') return false;
   if (e.type === 'submit'){ e.preventDefault(); e.stopImmediatePropagation(); toast('هذه معاينة فقط — التعديل معطّل', 1); return true; }
   const el = e.target.closest && e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || PV_OK.has(el.dataset.act)) return false;
@@ -1050,6 +1089,7 @@ document.addEventListener('click', async e => {
     else if (act === 'recEnd'){ S.rec = false; renderAdmin(); }
     else if (act === 'progNew'){ const [ds,k] = (id||'').split('|'); progForm(ds,k); }
     else if (act === 'progCell') progCell(id);
+    else if (act === 'secPdf') secPdf();
     else if (act === 'progOne') progOne(id);
     else if (act === 'progXls') await progXls(id);
     else if (act === 'progPdf') progPdf(id);
@@ -1171,12 +1211,7 @@ document.addEventListener('click', async e => {
       rows[0].unshift('اليوم'); rows.slice(1).forEach(r=>r.unshift(dayName(r[0])));
       el.disabled = true;
       try {
-        if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
-        const ws = XLSX.utils.aoa_to_sheet(rows.map(r=>r.map(v=>v??'')));
-        ws['!cols'] = rows[0].map((h,i)=>({wch: [9,11,7,9,24,28,14,16,22,9,45,30,30,30][i] || 18}));
-        const wb = XLSX.utils.book_new(); wb.Workbook = {Views:[{RTL:true}]};
-        XLSX.utils.book_append_sheet(wb, ws, 'سجل ' + SC().pl);
-        XLSX.writeFile(wb, 'سجل-' + SC().pl + '-' + S.month + '.xlsx');
+        await saveXls('سجل-' + SC().pl + '-' + S.month, [['سجل ' + SC().pl, rows, [10,12,9,16,24,28,16,18,22,9,45,30,30,30]], ['إحصائية ' + SC().pl, sumRows()]]);
       } catch(err){ toast('تعذّر إنشاء ملف Excel، تحقق من الإنترنت', 1); }
       finally { el.disabled = false; }
     }
