@@ -15,7 +15,8 @@ service cloud.firestore {
     }
     // الأقسام التي يراها المشرف: sec_tour / sec_meet / sec_prog (الافتراضي: يراها)
     function canSec(s) {
-      return isOwner() || (isAdmin() && get(adminPath()).data.get('perms', {}).get('sec_' + s, true) == true);
+      // البرامج الدعوية: إن لم تُحدَّد فهي لأصحاب الصلاحيات الكاملة فقط
+      return isOwner() || (isAdmin() && get(adminPath()).data.get('perms', {}).get('sec_' + s, s != 'prog' || get(adminPath()).data.get('perms', {}).get('admins', false)) == true);
     }
     function mySecs() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('secs', ['tour']);
@@ -66,6 +67,8 @@ service cloud.firestore {
 
     match /entries/{id} {
       allow read: if canSec(resource.data.get('typeId', 'tour')) || (signedIn() && resource.data.uid == request.auth.uid);
+      // مشرف البرامج يرى كل البرامج الدعوية، ومنها ما سجّله المشرف العام
+      allow read: if isActiveDaee() && resource.data.get('typeId', 'tour') == 'prog' && 'prog' in mySecs();
       allow create: if isAdmin() || (isActiveDaee() && request.resource.data.uid == request.auth.uid
         && request.resource.data.get('typeId', 'tour') in mySecs());
       allow update, delete: if can('log') || (isActiveDaee() && resource.data.uid == request.auth.uid);
