@@ -50,7 +50,7 @@ service cloud.firestore {
     }
 
     match /creds/{uid} {
-      allow read: if isAdmin();
+      allow read: if can('zones') || can('admins');
       allow write: if can('zones') || can('admins');
     }
 
