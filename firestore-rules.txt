@@ -27,7 +27,8 @@ service cloud.firestore {
     }
 
     match /settings/{id} {
-      allow read: if true;
+      // قائمة المساجد والدعاة لا يراها إلا من سجّل الدخول
+      allow read: if id != 'lists' || signedIn();
       allow write: if can('settings');
     }
 

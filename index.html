@@ -139,6 +139,7 @@ footer b{color:var(--honey-d);font-weight:500}
 .pchk{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;color:var(--brown);cursor:pointer}.pchk input{width:auto}
 .plink{background:none;border:0;padding:0;font-size:15px;text-align:right}.pweek th{text-align:center}.pweek td{font-size:12px;min-width:90px;border-inline-start:1px solid var(--line)}.pweek td div+div{border-top:1px dashed var(--line);margin-top:3px;padding-top:3px}
 #tip{background:var(--soft);border-bottom:1px solid var(--line);color:var(--brown);text-align:center;padding:9px 16px;font-size:15px}#tip b{color:var(--honey-d);font-weight:600}
+.ladd{display:flex;gap:8px;margin-bottom:8px}.ladd input{flex:2;min-width:0}.ladd select{flex:1;min-width:0}.ladd .btn{white-space:nowrap}.llist{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:12px}.llist>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 12px}.llist>div+div{border-top:1px solid var(--line)}.llist small{display:block;color:var(--muted);font-size:12px}
 .p2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 16px;align-items:start}.pdist{max-height:420px;overflow:auto;padding-inline-end:4px}.pdr{padding:6px 0}.pdr+.pdr{border-top:1px solid var(--line)}.pdh{display:flex;justify-content:space-between;gap:10px}.pdh b{white-space:nowrap;color:var(--honey-d)}.pdr small{color:var(--muted);font-size:12px}
 @media(max-width:700px){.psched th{font-size:12px}.psched tbody th{font-size:12px}.pcell .pchip,.pcell small{display:none}.pcell .pn{display:grid;place-items:center;font-style:normal;font-weight:600;background:var(--honey);color:#fff;border-radius:8px;min-height:36px}.pslots label{flex:1 0 30%}.pslots span{text-align:center;padding:9px 6px}}
 </style>
@@ -262,6 +263,8 @@ const FB = {
   saveVisit(uid, v){ return this.db.collection('visits').doc(uid).set(v); },
   async listVisits(){ const m = {}; (await this.db.collection('visits').get()).docs.forEach(d=>m[d.id]=d.data()); return m; },
   signOut(){ return this.auth.signOut(); },
+  async getLists(){ const d = await this.db.collection('settings').doc('lists').get(); return d.exists ? d.data() : {}; },
+  saveLists(l){ return this.db.collection('settings').doc('lists').set(l); },
   async getSettings(){ const d = await this.db.collection('settings').doc('main').get(); return d.exists ? d.data() : {}; },
   saveSettings(s){ return this.db.collection('settings').doc('main').set(s, {merge:true}); },
   async listTypes(){ const q = await this.db.collection('types').get(); return q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0)); },
@@ -330,6 +333,8 @@ const Demo = {
   async getVisit(uid){ return {...((this.load().visits||{})[uid]||{})}; },
   async saveVisit(uid, v){ const d = this.load(); (d.visits = d.visits||{})[uid] = {...v}; this.save(); },
   async listVisits(){ return {...(this.load().visits||{})}; },
+  async getLists(){ return JSON.parse(JSON.stringify(this.load().lists||{})); },
+  async saveLists(l){ this.load().lists = JSON.parse(JSON.stringify(l)); this.save(); },
   async getSettings(){ return {...this.load().settings}; },
   async saveSettings(s){ Object.assign(this.load().settings, s); this.save(); },
   async listTypes(){ return this.load().types.map(t=>({...t})).sort((a,b)=>(a.order||0)-(b.order||0)); },
@@ -481,7 +486,7 @@ function helpHTML(){
     <li><b>البرامج الدعوية:</b> جدول بأيام الأسبوع أو الشهر مع الصلوات، وإحصائيات المساجد والدعاة والأنواع. اضغط على أي خانة أو على «تسجيل برنامج» للإضافة.</li>
     <li><b>الملتقيات الدعوية:</b> من له صلاحية تسجيل الملتقيات يضغط «تسجيل ملتقى» في أعلى الصفحة.</li>
     <li><b>المناطق:</b> تضيف منطقة ومشرفها، وتعدّل أسماء الوعّاظ من زر «الوعّاظ»، وترسل لكل مشرف بيانات دخوله على واتساب.</li>
-    ${can('admins')?'<li><b>المشرفون:</b> تضيف المشرفين، وتعدّل أسماءهم، وتحدّد صلاحيات كل واحد، وتوقفه متى شئت.</li><li><b>سجل الدخول:</b> متى كانت آخر جلسة لكل شخص، وكم دقيقة استمرت، وعدد مرات دخوله.</li>':''}
+    ${can('admins')?'<li><b>المشرفون:</b> تضيف المشرفين، وتعدّل أسماءهم، وتحدّد صلاحيات كل واحد، وتوقفه متى شئت.</li><li><b>المساجد والدعاة:</b> تضيف الأسماء ومناطقها أو تحذفها، أو تضيفها دفعة واحدة من ملف Excel.</li><li><b>سجل الدخول:</b> متى كانت آخر جلسة لكل شخص، وكم دقيقة استمرت، وعدد مرات دخوله.</li>':''}
     <li><b>الإعدادات:</b> عدد الجولات المطلوبة شهرياً من كل منطقة (ومنه تُحسب النسب)، واسم المديرية، وأماكن الجولات، ونسخة احتياطية.</li>
     <li><b>المعاينة:</b> تختار مشرفاً أو منطقة فترى صفحته كما يراها هو، بصلاحياته.</li>
     <li><b>إرسال الرابط:</b> ترسل رابط الموقع على واتساب أو تنسخه.</li>
@@ -531,6 +536,37 @@ async function trackVisit(s){
   S._vt = setInterval(()=>{ const c = S.realSession || S.session; if (!c || c.uid !== s.uid) return clearInterval(S._vt); if (document.visibilityState !== 'visible') return; const t = Date.now(); if (t - v.seen > 18e5){ v.last = t; v.count++; v.dur = 0; } v.seen = t; v.dur++; v.total++; API.saveVisit(s.uid, v).catch(()=>{}); }, 60000);
 }
 const fmtMin = m => !m ? 'أقل من دقيقة' : m < 60 ? m + ' دقيقة' : Math.floor(m/60) + ' ساعة' + (m%60 ? ' و' + m%60 + ' دقيقة' : '');
+/* ============ المساجد والدعاة ============ */
+async function tabLists(a){
+  a.innerHTML = '<div class="loading">جارٍ التحميل…</div>'; await loadLists(true); S.lq = S.lq || {mosque:'',daee:''}; S.lz = S.lz || {mosque:'',daee:''};
+  const zones = progZones(), card = (k,t) => `<section class="card"><div class="toolbar" style="margin-bottom:8px"><h3 style="margin:0">${t} (<span id="lc_${k}"></span>)</h3><label class="mini" style="cursor:pointer">📥 إضافة من Excel<input type="file" accept=".xls,.xlsx,.csv" data-act="listXls" data-id="${k}" hidden></label></div>
+  <form class="ladd" data-kind="${k}"><input id="ln_${k}" required placeholder="${k==='mosque'?'اسم المسجد':'اسم الداعية'}" aria-label="الاسم"><select id="lz_${k}" required aria-label="المنطقة"><option value="">المنطقة</option>${zones.map(z=>`<option>${esc(z)}</option>`).join('')}</select><button class="btn">إضافة</button></form>
+  <div class="ladd"><input data-act="listQ" data-id="${k}" value="${esc(S.lq[k])}" placeholder="🔍 بحث" aria-label="بحث"><select data-act="listZ" data-id="${k}" aria-label="تصفية حسب المنطقة"><option value="">كل المناطق</option>${zones.map(z=>`<option ${S.lz[k]===z?'selected':''}>${esc(z)}</option>`).join('')}</select></div><div class="llist" id="ll_${k}"></div></section>`;
+  if (!$('#adm') || S.tab !== 'lists') return;
+  a.innerHTML = `<p style="color:var(--muted);margin-top:0">هذه الأسماء تظهر في القائمة عند تسجيل البرامج والملتقيات. من ملف Excel يُقرأ الاسم والمنطقة فقط، ولا تُحفظ أرقام الهوية أو الجوال.</p><div class="p2">${card('mosque','🕌 المساجد')}${card('daee','👳 الدعاة')}</div>`;
+  ['mosque','daee'].forEach(drawList);
+  document.querySelectorAll('form.ladd').forEach(f=>f.onsubmit = async ev => {
+    ev.preventDefault(); if (S.session.preview) return toast('هذه معاينة فقط', 1);
+    const k = f.dataset.kind, n = $('#ln_'+k).value.trim().replace(/\s+/g,' '), z = $('#lz_'+k).value; if (!n || !z) return;
+    if (listItems(k).some(x=>normName(x.n)===normName(n) && x.z===z)) return toast('الاسم موجود في هذه المنطقة', 1);
+    try { await putList(k, [...listItems(k), {n,z}]); $('#ln_'+k).value = ''; drawList(k); toast('تمت الإضافة ✔'); } catch(e){ toast(errMsg(e), 1); }
+  });
+}
+async function putList(k, items){ const l = {mosques:listItems('mosque'), daees:listItems('daee'), [LK[k]]:items}; await API.saveLists(l); S.lists = l; S._zn = null; }
+function drawList(k){
+  const all = listItems(k), q = normName(S.lq[k]), l = all.map((x,i)=>({...x,i})).filter(x=>(!S.lz[k] || x.z===S.lz[k]) && (!q || normName(x.n).includes(q))).sort((a,b)=>a.n.localeCompare(b.n,'ar'));
+  $('#lc_'+k).textContent = l.length === all.length ? all.length : l.length + ' من ' + all.length;
+  $('#ll_'+k).innerHTML = l.length ? l.map(x=>`<div><span>${esc(x.n)}<small>${esc(x.z||'')}</small></span><button type="button" class="mini danger" data-act="listDel" data-id="${k}|${x.i}" aria-label="حذف ${esc(x.n)}">✕</button></div>`).join('') : '<p class="empty">لا توجد أسماء</p>';
+}
+async function importList(k, file){
+  if (S.session.preview) return toast('هذه معاينة فقط', 1);
+  if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+  const wb = XLSX.read(await file.arrayBuffer()), rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''}), h = (rows[0]||[]).map(x=>normName(x));
+  const ni = h.findIndex(x=>/اسم/.test(x)), zi = h.findIndex(x=>/منطقه|عنوان/.test(x)); if (ni < 0 || zi < 0) return toast('لم أجد في الصف الأول عمود «الاسم» وعمود «المنطقة»', 1);
+  const cl = x => String(x).replace(/\s+/g,' ').trim(), items = [...listItems(k)], key = x => normName(x.n) + '|' + x.z, have = new Set(items.map(key)); let add = 0;
+  rows.slice(1).forEach(r=>{ const x = {n:cl(r[ni]), z:cl(r[zi])}; if (!x.n || have.has(key(x))) return; have.add(key(x)); items.push(x); add++; });
+  if (!add) return toast('كل الأسماء موجودة مسبقاً'); await putList(k, items); toast(`تمت إضافة ${add} اسم ✔`); tabLists($('#adm'));
+}
 function tabVisits(a){ a.innerHTML = '<section class="card"><h3>🕘 سجل الدخول</h3><div id="visits">جارٍ التحميل…</div></section>'; drawVisits(); }
 const fmtVisit = t => { const d = new Date(t), p = n => String(n).padStart(2,'0'), ds = d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()), h = d.getHours(); return (ds === today() ? 'اليوم' : dayName(ds)+' '+ds) + ' — ' + (h%12||12) + ':' + p(d.getMinutes()) + (h<12?' ص':' م'); };
 async function drawVisits(){
@@ -550,6 +586,7 @@ function enter(s){
 /* ============ صفحة الداعية ============ */
 async function renderDaee(){
   fixSec(); if (S.sec === 'prog') return renderProgDaee();
+  if (S.session.role === 'admin' || isSpec(S.session)) await loadLists();
   const rec = S.session.role === 'admin', solo = rec || isSpec(S.session), m = $('#main');
   const nowT = new Date().toTimeString().slice(0,5);
   S.marks = new Map((solo?[]:S.session.staff||[]).map(n=>[n,'p']));
@@ -638,14 +675,23 @@ const uniq = a => [...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))];
 /* توحيد الاسم حتى لا يُعدّ المسجد الواحد أو الداعية الواحد مرتين لاختلاف الكتابة */
 const normName = s => String(s||'').trim().replace(/[\u064B-\u0652\u0640]/g,'').replace(/^مسجد\s+/,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ');
 const progTypes = () => uniq([...((S.settings.progTypes && S.settings.progTypes.length) ? S.settings.progTypes : PROG_TYPES), ...(S.progAll||[]).map(e=>e.progType)]);
-const progMosques = () => uniq([...(S.settings.mosques||[]), ...(S.progAll||[]).map(e=>e.mosque)]).sort((a,b)=>a.localeCompare(b,'ar'));
-const progDaees = () => uniq([...OLD_ZONES.flatMap(z=>z.staff), ...(S.daees||[]).flatMap(d=>d.staff||[]), ...(S.session.staff||[]), ...(S.progAll||[]).map(e=>e.daee)]).sort((a,b)=>a.localeCompare(b,'ar'));
-const progZones = () => uniq([...OLD_ZONES.map(z=>z.zone), ...(S.progAll||[]).map(e=>e.area)]);
+/* القوائم المعتمدة: المساجد والدعاة، كل اسم مع منطقته */
+const uniqN = a => { const m = new Map(); a.forEach(x=>{ x = String(x||'').trim(); const k = normName(x); if (k && !m.has(k)) m.set(k,x); }); return [...m.values()]; };
+const LK = {mosque:'mosques', daee:'daees'};
+const listItems = kind => (S.lists||{})[LK[kind]] || [];
+async function loadLists(force){ if (S.lists && !force) return; try { S.lists = await API.getLists(); } catch(e){ S.lists = S.lists || {}; } S._zn = null; }
+const progMosques = () => uniqN([...listItems('mosque').map(x=>x.n), ...(S.settings.mosques||[]), ...(S.progAll||[]).map(e=>e.mosque)]).sort((a,b)=>a.localeCompare(b,'ar'));
+const progDaees = () => uniqN([...listItems('daee').map(x=>x.n), ...OLD_ZONES.flatMap(z=>z.staff), ...(S.daees||[]).flatMap(d=>d.staff||[]), ...(S.session.staff||[]), ...(S.progAll||[]).map(e=>e.daee)]).sort((a,b)=>a.localeCompare(b,'ar'));
+const progZones = () => uniq([...listItems('mosque').map(x=>x.z), ...listItems('daee').map(x=>x.z), ...OLD_ZONES.map(z=>z.zone), ...(S.progAll||[]).map(e=>e.area)]).sort((a,b)=>a.localeCompare(b,'ar'));
+/* المناطق التي فيها مسجد بهذا الاسم: إن تكرر الاسم في أكثر من منطقة يُميَّز بمنطقته */
+function mosqueZones(name){ if (!S._zn){ S._zn = new Map(); listItems('mosque').forEach(x=>{ const k = normName(x.n); S._zn.set(k, uniq([...(S._zn.get(k)||[]), x.z])); }); } return S._zn.get(normName(name)) || []; }
+const mosqueLabel = (n,z) => n && z && mosqueZones(n).length > 1 ? n + ' — ' + z : n;
 const canRec = () => { const s = S.session; return !!s && (s.role === 'admin' ? can('progadd') : userSecs(s).includes('prog')); };
 const canDelE = e => S.session.role === 'admin' ? can('log') : e.uid === S.session.uid;
 const progSort = l => [...l].sort((a,b)=>(a.date||'').localeCompare(b.date||'') || slotIdx(a)-slotIdx(b) || (a.time||'').localeCompare(b.time||''));
 
 async function loadProg(){
+  await loadLists();
   let list, own = [];
   if (S.session.role === 'admin') list = await API.entriesForMonth(S.month, 'prog');
   else {
@@ -677,16 +723,22 @@ function groupBy(list, val){
 }
 /* نسبة الإنجاز: من الهدف الشهري إن حُدّد في الإعدادات، وإلا فالحصة من مجموع البرامج */
 const goalOf = kind => Math.max(0, +(S.settings.progGoals||{})[kind] || 0);
-const KINDS = {daee:{one:'الداعية', pl:'الدعاة', val:e=>e.daee, all:()=>[]}, mosque:{one:'المسجد', pl:'المساجد', val:e=>e.mosque||e.place, all:()=>S.settings.mosques||[]}};
+const KINDS = {daee:{one:'الداعية', pl:'الدعاة', val:e=>e.daee, all:()=>listItems('daee').map(x=>x.n)}, mosque:{one:'المسجد', pl:'المساجد', val:e=>mosqueLabel(e.mosque||e.place, e.area), all:()=>[...listItems('mosque').map(x=>mosqueLabel(x.n,x.z)), ...(S.settings.mosques||[])]}};
 function kindRows(kind, list){
   const K = KINDS[kind], rows = groupBy(list, K.val), g = goalOf(kind);
-  uniq(K.all()).forEach(n=>{ if (!rows.some(x=>normName(x.name)===normName(n))) rows.push({name:n, n:0, types:{}}); });
+  const have = new Set(rows.map(x=>normName(x.name))); K.all().forEach(n=>{ const k = normName(n); if (k && !have.has(k)){ have.add(k); rows.push({name:n, n:0, types:{}}); } });
   return rows.map(x=>({...x, p: pct(x.n, g || list.length)}));
 }
 const typesText = r => Object.entries(r.types).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join('، ');
 function distHTML(title, rows, kind){
+  const none = kind ? rows.filter(r=>!r.n).length : 0; rows = rows.filter(r=>r.n);
   const total = rows.reduce((s,r)=>s+r.n,0), g = kind ? goalOf(kind) : 0;
-  return `<section class="card"><div class="toolbar" style="margin-bottom:8px"><h3 style="margin:0">${title}</h3>${kind&&rows.length?`<div><button class="mini" data-act="progXls" data-id="${kind}">📊 Excel</button><button class="mini" data-act="progPdf" data-id="${kind}">🖨 PDF</button></div>`:''}</div>${rows.length ? `${kind?`<p style="color:var(--muted);font-size:13px;margin:0 0 6px">${g?`النسبة من الهدف الشهري (${g})`:'النسبة من مجموع البرامج'} — اضغط على الاسم للتفاصيل</p>`:''}<div class="pdist">${rows.map((r,i)=>{ const p = kind ? r.p : pct(r.n,total); return `<div class="pdr"><div class="pdh">${kind?`<button type="button" class="link plink" data-act="progOne" data-id="${kind}|${esc(r.name)}">${i+1}. ${esc(r.name)}</button>`:`<span>${esc(r.name)}</span>`}<b>${r.n} <small>(${p}%)</small></b></div><div class="bar"><i style="width:${cap(p)}%"></i></div>${kind?`<small>${esc(typesText(r))||'لا برامج هذا الشهر'}</small>`:''}</div>`; }).join('')}</div>` : '<p class="empty">لا توجد بيانات في هذا الشهر</p>'}</section>`;
+  return `<section class="card"><div class="toolbar" style="margin-bottom:8px"><h3 style="margin:0">${title}</h3>${kind&&rows.length?`<div><button class="mini" data-act="progXls" data-id="${kind}">📊 Excel</button><button class="mini" data-act="progPdf" data-id="${kind}">🖨 PDF</button></div>`:''}</div>${rows.length ? `${kind?`<p style="color:var(--muted);font-size:13px;margin:0 0 6px">${g?`النسبة من الهدف الشهري (${g})`:'النسبة من مجموع البرامج'} — اضغط على الاسم للتفاصيل</p>`:''}<div class="pdist">${rows.map((r,i)=>{ const p = kind ? r.p : pct(r.n,total); return `<div class="pdr"><div class="pdh">${kind?`<button type="button" class="link plink" data-act="progOne" data-id="${kind}|${esc(r.name)}">${i+1}. ${esc(r.name)}</button>`:`<span>${esc(r.name)}</span>`}<b>${r.n} <small>(${p}%)</small></b></div><div class="bar"><i style="width:${cap(p)}%"></i></div>${kind?`<small>${esc(typesText(r))||'لا برامج هذا الشهر'}</small>`:''}</div>`; }).join('')}</div>` : '<p class="empty">لا توجد بيانات في هذا الشهر</p>'}${none?`<p style="margin:10px 0 0"><button type="button" class="link" data-act="progNone" data-id="${kind}">${none} من ${KINDS[kind].pl} بلا برامج هذا الشهر — عرض الأسماء</button></p>`:''}</section>`;
+}
+function progNone(kind){
+  const used = new Set(S.entries.map(e=>normName(KINDS[kind].val(e)))), by = {};
+  listItems(kind).filter(x=>!used.has(normName(kind==='mosque'?mosqueLabel(x.n,x.z):x.n))).forEach(x=>(by[x.z||'بلا منطقة'] = by[x.z||'بلا منطقة']||[]).push(x.n));
+  openModal(`<div class="toolbar"><h2>${KINDS[kind].pl} بلا برامج — ${monthName(S.month)}</h2><button class="mini" data-act="close">إغلاق ✕</button></div>${Object.entries(by).sort((a,b)=>a[0].localeCompare(b[0],'ar')).map(([z,l])=>`<h3>${esc(z)} (${l.length})</h3><p style="margin-top:0">${l.sort((a,b)=>a.localeCompare(b,'ar')).map(esc).join('، ')}</p>`).join('')}`);
 }
 const listOf = (kind,name) => progSort(S.entries.filter(e=>normName(KINDS[kind].val(e))===normName(name)));
 const WEEK = [6,0,1,2,3,4,5];
@@ -738,11 +790,11 @@ function progPdf(id){
   const k = id.indexOf('|');
   if (k >= 0){ const kind = id.slice(0,k), name = id.slice(k+1), l = listOf(kind,name), r = kindRows(kind,S.entries).find(x=>normName(x.name)===normName(name)) || {n:0,p:0};
     return printDoc(`${kind==='daee'?'برامج الداعية':'برامج'} ${name} — ${monthName(S.month)}`, `<p class="c">عدد البرامج: ${r.n} · النسبة: ${r.p}%</p><h2>المواعيد حسب أيام الأسبوع</h2>${weekGrid(l,kind)}<h2>كل البرامج</h2>${listTbl(l,kind)}`); }
-  const rows = kindRows(id,S.entries), sh = sumSheet(id,S.entries);
+  const rows = kindRows(id,S.entries), sh = sumSheet(id,S.entries).filter((x,i)=>!i || x[x.length-2]);
   printDoc(`البرامج الدعوية حسب ${KINDS[id].pl} — ${monthName(S.month)}`, `<h2>الإحصائية</h2><table>${sh.map((x,i)=>`<tr>${x.map(v=>i?`<td>${esc(v)}</td>`:`<th>${esc(v)}</th>`).join('')}</tr>`).join('')}</table><h2>التفاصيل</h2>${rows.filter(x=>x.n).map(x=>`<h3>${esc(x.name)} (${x.n})</h3>${listTbl(listOf(id,x.name),id)}`).join('')}`);
 }
 function progStatsHTML(list){
-  const mos = groupBy(list, e=>e.mosque), da = groupBy(list, e=>e.daee), goal = targetFor('prog');
+  const mos = groupBy(list, KINDS.mosque.val), da = groupBy(list, e=>e.daee), goal = targetFor('prog');
   return `<div class="stats"><div class="stat"><b>${list.length}</b><span>برنامج في الشهر</span></div><div class="stat"><b>${mos.length}</b><span>مسجد فيه برامج</span></div><div class="stat"><b>${da.length}</b><span>داعية مشارك</span></div>${goal?`<div class="stat"><b>${pct(list.length,goal)}%</b><span>${list.length} من الهدف ${goal}</span></div>`:`<div class="stat"><b>${new Set(list.map(e=>e.date)).size}</b><span>يوم فيه برامج</span></div>`}</div>`;
 }
 function progDistHTML(list){
@@ -760,8 +812,8 @@ function progLogHTML(){
   const f = S.pf = S.pf || {type:'',mosque:'',daee:''}, all = S.entries;
   const opt = (k, lab, vals) => `<div><label>${lab}</label><select data-act="progF" data-f="${k}"><option value="">الجميع</option>${vals.map(v=>`<option ${normName(f[k])===normName(v)?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`;
   const ok = (k,v) => !f[k] || normName(f[k]) === normName(v);
-  const list = all.filter(e=>ok('type',pType(e)) && ok('mosque',e.mosque) && ok('daee',e.daee)); S._log = progSort(list);
-  return `<div class="grid-form" style="margin-bottom:14px">${opt('type','النوع',groupBy(all,pType).map(r=>r.name))}${opt('mosque','المسجد',groupBy(all,e=>e.mosque).map(r=>r.name))}${opt('daee','الداعية',groupBy(all,e=>e.daee).map(r=>r.name))}<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-act="csv">📊 تنزيل Excel</button><button class="btn ghost" data-act="printAll">طباعة / PDF</button></div></div>${progTable(list)}`;
+  const list = all.filter(e=>ok('type',pType(e)) && ok('mosque',KINDS.mosque.val(e)) && ok('daee',e.daee)); S._log = progSort(list);
+  return `<div class="grid-form" style="margin-bottom:14px">${opt('type','النوع',groupBy(all,pType).map(r=>r.name))}${opt('mosque','المسجد',groupBy(all,KINDS.mosque.val).map(r=>r.name))}${opt('daee','الداعية',groupBy(all,e=>e.daee).map(r=>r.name))}<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ghost" data-act="csv">📊 تنزيل Excel</button><button class="btn ghost" data-act="printAll">طباعة / PDF</button></div></div>${progTable(list)}`;
 }
 function progOverview(a){ a.innerHTML = progBar('البرامج الدعوية — ' + monthName(S.month)) + progStatsHTML(S.entries) + `<section class="card" id="pSched">${schedHTML(S.entries)}</section>` + progDistHTML(S.entries); }
 function progLog(a){ a.innerHTML = progBar('سجل البرامج — ' + monthName(S.month)) + `<section class="card" id="pLog">${progLogHTML()}</section>`; }
@@ -774,7 +826,8 @@ async function renderProgDaee(){
 }
 const progRefresh = () => S.session.role === 'admin' ? renderAdmin() : renderProgDaee();
 
-function progForm(date, slot){
+async function progForm(date, slot){
+  await loadLists();
   S.pending = []; date = date || (S.month === thisMonth() ? today() : S.month + '-01'); slot = slot || 'maghrib';
   const dl = (id,a) => `<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
   openModal(`<div class="toolbar"><h2>تسجيل برنامج دعوي</h2><button class="mini" data-act="close">إغلاق ✕</button></div><form id="pForm">
@@ -783,9 +836,9 @@ function progForm(date, slot){
   <div><label for="pfDate">التاريخ — <b id="pfDay" style="color:var(--honey-d)">${dayName(date)}</b></label><input type="date" id="pfDate" value="${esc(date)}" required></div></div>
   <div style="margin-top:12px"><label>الموعد</label><div class="pslots" role="radiogroup">${SLOTS.map(([k,n])=>`<label><input type="radio" name="pfSlot" value="${k}" ${k===slot?'checked':''}><span>${n}</span></label>`).join('')}</div></div>
   <div id="pfTimeW" class="${slot==='other'?'':'hidden'}" style="margin-top:12px;max-width:220px"><label for="pfTime">الساعة</label><input type="time" id="pfTime"></div>
-  <div class="grid-form" style="margin-top:12px"><div><label for="pfMosque">المسجد أو المكان</label><input id="pfMosque" list="dlM" required placeholder="اكتب الاسم أو اختره">${dl('dlM',progMosques())}</div>
-  <div><label for="pfArea">المنطقة (اختياري)</label><select id="pfArea"><option value="">—</option>${progZones().map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
-  <div><label for="pfDaee">الداعية</label><input id="pfDaee" list="dlD" required placeholder="اكتب الاسم أو اختره">${dl('dlD',progDaees())}</div>
+  <div class="grid-form" style="margin-top:12px"><div><label for="pfArea">المنطقة</label><select id="pfArea"><option value="">كل المناطق</option>${progZones().map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
+  <div><label for="pfMosque">المسجد أو المكان</label><input id="pfMosque" list="dlM" required autocomplete="off" placeholder="اكتب أول حرفين ثم اختر"><datalist id="dlM"></datalist></div>
+  <div><label for="pfDaee">الداعية</label><input id="pfDaee" list="dlD" required autocomplete="off" placeholder="اكتب أول حرفين ثم اختر">${dl('dlD',progDaees())}</div>
   <div><label for="pfTitle">عنوان البرنامج (اختياري)</label><input id="pfTitle"></div></div>
   <label class="pchk"><input type="checkbox" id="pfRep"><span id="pfRepT"></span></label>
   <label for="pfNotes" style="margin-top:12px">ملاحظات (اختياري)</label><textarea id="pfNotes" rows="2"></textarea>
@@ -793,6 +846,9 @@ function progForm(date, slot){
   <div style="margin-top:14px"><button class="btn">حفظ البرنامج</button></div></form>`);
   const repDates = () => { const d = $('#pfDate').value, out = []; if (!d) return out; const [y,m,dd] = d.split('-').map(Number), n = new Date(y,m,0).getDate(); for (let i=dd;i<=n;i+=7) out.push(d.slice(0,8)+String(i).padStart(2,'0')); return out; };
   const syncRep = () => { const d = $('#pfDate').value, r = repDates(); $('#pfDay').textContent = dayName(d); $('#pfRepT').textContent = r.length > 1 ? `برنامج ثابت: كرّره كل ${dayName(d)} حتى نهاية الشهر (${r.length} مرات)` : 'لا يوجد تكرار أسبوعي متبقٍ في هذا الشهر'; $('#pfRep').disabled = r.length < 2; if (r.length < 2) $('#pfRep').checked = false; };
+  const fillM = () => { const z = $('#pfArea').value, L = listItems('mosque'), l = z ? L.filter(x=>x.z===z) : L; $('#dlM').innerHTML = l.length ? l.map(x=>`<option value="${esc(x.n)}" label="${esc(z ? x.n : x.n + ' — ' + x.z)}"></option>`).join('') : progMosques().map(x=>`<option value="${esc(x)}"></option>`).join(''); };
+  fillM(); $('#pfArea').onchange = fillM;
+  $('#pfMosque').onchange = () => { const z = mosqueZones($('#pfMosque').value); if (z.length === 1 && !$('#pfArea').value){ $('#pfArea').value = z[0]; fillM(); } };
   syncRep(); $('#pfDate').onchange = syncRep;
   $('#pfType').onchange = e => { const n = e.target.value === '__new'; $('#pfNewW').classList.toggle('hidden', !n); $('#pfNew').required = n; if (n) $('#pfNew').focus(); };
   document.querySelectorAll('[name=pfSlot]').forEach(r=>r.onchange = () => { const o = r.value === 'other'; $('#pfTimeW').classList.toggle('hidden', !o); $('#pfTime').required = o; });
@@ -801,6 +857,7 @@ function progForm(date, slot){
     ev.preventDefault(); if (S.session.preview) return toast('هذه معاينة فقط — الحفظ معطّل', 1);
     const b = ev.target.querySelector('button.btn'), v = i => $('#'+i).value.trim(), sl = document.querySelector('[name=pfSlot]:checked').value;
     const type = v('pfType') === '__new' ? v('pfNew') : v('pfType'); if (!type || !v('pfMosque') || !v('pfDaee')) return toast('أكمل النوع والمسجد والداعية', 1);
+    const mz = mosqueZones(v('pfMosque')); if (mz.length > 1 && !v('pfArea')) return toast('هذا الاسم موجود في: ' + mz.join('، ') + ' — اختر المنطقة', 1);
     b.disabled = true;
     try {
       const dates = $('#pfRep').checked ? repDates() : [v('pfDate')], now = Date.now(), rep = dates.length > 1 ? uid36() : '';
@@ -824,7 +881,7 @@ function progReport(e, ph){
   <table class="rt"><tr><th>النوع</th><td>${esc(pType(e))}</td><th>الداعية</th><td>${esc(e.daee||'—')}</td></tr><tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)}</td><th>الموعد</th><td>${esc(slotName(e))}</td></tr><tr><th>المسجد</th><td>${esc(e.mosque||e.place||'—')}</td><th>المنطقة</th><td>${esc(e.area||'—')}</td></tr><tr><th>سجّله</th><td colspan="3">${esc(e.name||'')}</td></tr></table>
   <h3 style="margin:12px 0 4px">الملاحظات</h3><p style="white-space:pre-wrap;margin:0">${esc(e.notes||'لا توجد ملاحظات.')}</p>${ph===undefined && (e.photoIds||[]).length ? `<div class="rph-load" id="ph-${e.id}">جارٍ تحميل الصور…</div>` : photosHTML(ph)}</div>`;
 }
-function progPrintList(list){ printDoc('سجل البرامج الدعوية — ' + monthName(S.month), `<p class="c">عدد البرامج: ${list.length} · عدد المساجد: ${groupBy(list,e=>e.mosque).length} · عدد الدعاة: ${groupBy(list,e=>e.daee).length}</p>${listTbl(list)}`); }
+function progPrintList(list){ printDoc('سجل البرامج الدعوية — ' + monthName(S.month), `<p class="c">عدد البرامج: ${list.length} · عدد المساجد: ${groupBy(list,KINDS.mosque.val).length} · عدد الدعاة: ${groupBy(list,e=>e.daee).length}</p>${listTbl(list)}`); }
 
 /* ============ لوحة المشرف ============ */
 const PERMS = [['meetadd','تسجيل الملتقيات الدعوية'],['progadd','تسجيل البرامج الدعوية'],['zones','إدارة المناطق والوعّاظ وحسابات مشرفيها'],['log','حذف الأنشطة من السجل'],['settings','تعديل الإعدادات (الهدف، الأماكن، الشعار)'],['admins','إدارة المشرفين وصلاحياتهم (صلاحيات كاملة)']];
@@ -832,13 +889,13 @@ const PERMS = [['meetadd','تسجيل الملتقيات الدعوية'],['prog
 const permOf = (d,p) => { const v = (d.perms||{})[p]; if (v !== undefined) return !!v; return p === 'admins' ? false : (p === 'sec_prog' || p === 'progadd' || p === 'meetadd') ? !!(d.perms||{}).admins : true; };
 function can(p){ const s = S.session; if (!s || s.role !== 'admin') return false; return s.owner ? true : permOf(s, p); }
 const roleName = s => s.owner ? 'مدير النظام' : (permOf(s,'admins') ? 'مشرف بصلاحيات كاملة' : 'مشرف');
-const TABS = [['overview','نظرة عامة'],['log','السجل'],['daees','المناطق'],['admins','المشرفون'],['visits','سجل الدخول'],['settings','الإعدادات']];
+const TABS = [['overview','نظرة عامة'],['log','السجل'],['daees','المناطق'],['admins','المشرفون'],['lists','المساجد والدعاة'],['visits','سجل الدخول'],['settings','الإعدادات']];
 async function renderAdmin(){
   S.rec = false;
   const mySecs = fixSec();
-  const tabs = TABS.filter(t => ((t[0] !== 'admins' && t[0] !== 'visits') || can('admins')) && (t[0] !== 'daees' || can('zones')) && (t[0] !== 'settings' || can('settings'))).map(t => t[0]==='daees' && S.sec!=='tour' ? ['daees','مشرف ' + SC().pl] : t);
+  const tabs = TABS.filter(t => ((t[0] !== 'admins' && t[0] !== 'visits') || can('admins')) && (t[0] !== 'daees' || can('zones')) && ((t[0] !== 'settings' && t[0] !== 'lists') || can('settings'))).map(t => t[0]==='daees' && S.sec!=='tour' ? ['daees','مشرف ' + SC().pl] : t);
   if (!tabs.some(t=>t[0]===S.tab)) S.tab = 'overview';
-  const IC = {overview:'📊', log:'📋', daees:'📍', admins:'👤', visits:'🕘', settings:'⚙️'};
+  const IC = {overview:'📊', log:'📋', daees:'📍', admins:'👤', lists:'🕌', visits:'🕘', settings:'⚙️'};
   const PV = S.session.preview;
   $('#main').innerHTML = `${PV?`<div class="pv"><span>👁 معاينة: هذه لوحة <b>${esc(adminName(S.session))}</b> كما يراها هو بصلاحياته. الحفظ والتعديل معطّلان في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">لوحة التحكم</div>${tabs.map(([k,v])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-id="${k}"><span class="ic">${IC[k]}</span>${v}</button>`).join('')}<hr><button data-act="shareLink"><span class="ic">📤</span>إرسال الرابط</button><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="welcome">أهلاً بك، <b>${esc(adminName(S.session))}</b><span>${esc(adminTitle(S.session))}</span></div>${mySecs.length ? secBar(mySecs) : ''}<div id="admTools"></div><div id="adm" class="loading">جارٍ التحميل…</div></div></div>`;
   try {
@@ -846,11 +903,11 @@ async function renderAdmin(){
     if (!PV && can('admins')) S.admins = await API.listAdmins().catch(()=>S.admins||[]);
     const others = (!PV && can('admins')) ? (S.admins||[]).filter(x=>x.active!==false && x.uid!==S.session.uid) : [];
     const tl = $('#admTools'); if (tl) tl.outerHTML = PV ? '' : `<div class="adm-tools"><select data-act="previewSel"><option value="">👁 معاينة…</option>${others.length?`<optgroup label="المشرفون">${others.map(x=>`<option value="a:${x.uid}">${esc(x.name)}${x.title?' — '+esc(x.title):''}</option>`).join('')}</optgroup>`:''}<optgroup label="مشرفو ${SC().pl}">${S.daees.filter(d=>d.active!==false && userSecs(d).includes(S.sec)).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</optgroup></select></div>`;
-    if (!mySecs.length && S.tab !== 'admins' && S.tab !== 'visits' && S.tab !== 'settings'){ $('#adm').className=''; $('#adm').innerHTML = '<p class="empty">لم تُحدَّد لك أقسام تراها بعد — راجع المشرف العام</p>'; return; }
+    if (!mySecs.length && S.tab !== 'admins' && S.tab !== 'visits' && S.tab !== 'lists' && S.tab !== 'settings'){ $('#adm').className=''; $('#adm').innerHTML = '<p class="empty">لم تُحدَّد لك أقسام تراها بعد — راجع المشرف العام</p>'; return; }
     if (S.tab==='overview' || S.tab==='log' || S.tab==='daees') S.sec === 'prog' ? await loadProg() : S.entries = await API.entriesForMonth(S.month, S.sec);
     const a = $('#adm'); a.className = '';
     if (S.tab==='admins') S.admins = await API.listAdmins();
-    ({overview:tabOverview, log:tabLog, daees:tabDaees, types:tabTypes, admins:tabAdmins, visits:tabVisits, settings:tabSettings})[S.tab](a);
+    ({overview:tabOverview, log:tabLog, daees:tabDaees, types:tabTypes, admins:tabAdmins, lists:tabLists, visits:tabVisits, settings:tabSettings})[S.tab](a);
   } catch(e){ $('#adm').innerHTML = `<p class="empty">${esc(errMsg(e))}</p>`; }
 }
 const monthBar = t => `<div class="toolbar"><h2>${t}</h2><div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label>الشهر <input type="month" value="${S.month}" data-act="month"></label>${S.sec==='meet'&&can('meetadd')?'<button class="btn" data-act="recMeet">➕ تسجيل ملتقى</button>':''}</div></div>`;
@@ -981,7 +1038,6 @@ function tabSettings(a){
   <div><label>هدف كل داعية من البرامج في الشهر (0 = بلا هدف)</label><input id="sGD" type="number" min="0" value="${goalOf('daee')}"></div><div><label>هدف كل مسجد من البرامج في الشهر (0 = بلا هدف)</label><input id="sGM" type="number" min="0" value="${goalOf('mosque')}"></div>
   <div class="full"><label>أنواع البرامج الدعوية (نوع في كل سطر)</label><textarea id="sPT" rows="6">${esc(((st.progTypes&&st.progTypes.length)?st.progTypes:PROG_TYPES).join('\n'))}</textarea></div>
   <div class="full"><label>نصائح الداعية (نصيحة في كل سطر، تظهر واحدة كل يوم أعلى الصفحة)</label><textarea id="sTips" rows="6">${esc(((st.tips&&st.tips.length)?st.tips:TIPS).join('\n'))}</textarea></div>
-  <div class="full"><label>المساجد (مسجد في كل سطر، تظهر كاقتراحات عند التسجيل)</label><textarea id="sMos" rows="6">${esc((st.mosques||[]).join('\n'))}</textarea></div>
   <div><button class="btn">حفظ</button></div></form>
   <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px;border-top:1px solid var(--line);padding-top:14px"><span class="logoSlot"></span><div><b>شعار الموقع</b><div style="color:var(--muted);font-size:13px">يظهر في أعلى الصفحات وصفحة الدخول</div></div><label class="btn ghost" style="cursor:pointer;color:var(--honey-d);font-size:15px">🖼 تغيير الشعار<input type="file" id="logoIn" accept="image/*" hidden></label>${S.settings.logo?'<button class="btn ghost" data-act="logoReset">الشعار الأصلي</button>':''}</div></section>
   <section class="card"><h3>تنزيل البيانات</h3><p style="color:var(--muted);font-size:14px">تنزيل كل البيانات (المشرفون، وأسماء الوعّاظ، وكل الأنشطة التي تراها بحضورها وغيابها) في ملف واحد للاحتفاظ به.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="backupWord">📄 تنزيل ملف Word</button><button class="btn" data-act="backupPdf">📕 حفظ ملف PDF</button></div></section>`;
@@ -997,7 +1053,7 @@ function tabSettings(a){
   };
   $('#sForm').onsubmit = async ev => {
     ev.preventDefault();
-    const s = {title:$('#sTitle').value.trim(), dept:$('#sDept').value.trim(), directorate:$('#sDir').value.trim(), targets:Object.fromEntries(SECS.map(x=>[x.id, x.id==='prog' ? Math.max(0, +$('#sT_prog').value || 0) : Math.max(1, +$('#sT_'+x.id).value || x.def)])), places:$('#sPlaces').value.split('\n').map(x=>x.trim()).filter(Boolean), tips:uniq($('#sTips').value.split('\n')), progTypes:uniq($('#sPT').value.split('\n')), mosques:uniq($('#sMos').value.split('\n')), progGoals:{daee:Math.max(0,+$('#sGD').value||0), mosque:Math.max(0,+$('#sGM').value||0)}};
+    const s = {title:$('#sTitle').value.trim(), dept:$('#sDept').value.trim(), directorate:$('#sDir').value.trim(), targets:Object.fromEntries(SECS.map(x=>[x.id, x.id==='prog' ? Math.max(0, +$('#sT_prog').value || 0) : Math.max(1, +$('#sT_'+x.id).value || x.def)])), places:$('#sPlaces').value.split('\n').map(x=>x.trim()).filter(Boolean), tips:uniq($('#sTips').value.split('\n')), progTypes:uniq($('#sPT').value.split('\n')), progGoals:{daee:Math.max(0,+$('#sGD').value||0), mosque:Math.max(0,+$('#sGM').value||0)}};
     if ($('#sOwnerName')){ s.ownerName = $('#sOwnerName').value.trim(); s.ownerTitle = $('#sOwnerTitle').value.trim(); }
     s.target = s.targets.tour;
     try { await API.saveSettings(s); Object.assign(S.settings, s); applyTitle(); enter(S.session); toast('تم الحفظ ✔'); } catch(e){ toast(errMsg(e), 1); }
@@ -1024,7 +1080,7 @@ function startPreviewAdmin(uid){
   S.session = {...a, role:'admin', owner:false, preview:true}; S.tab = 'overview';
   enter(S.session); $('#whoRole').textContent = 'معاينة: ' + adminTitle(S.session); window.scrollTo(0,0);
 }
-const PV_OK = new Set(['sec','tab','month','fD','fT','goSec','progView','progWeek','progCell','progOne','progXls','progPdf','secPdf','endPreview','help','theme','install','close','showDaee','viewEntry','zoomImg','printEntry','printAll','csv','backup','backupPdf','backupWord','shareLink','copyLink','pickDay']);
+const PV_OK = new Set(['sec','tab','month','fD','fT','goSec','progView','progWeek','progCell','progOne','progNone','progXls','progPdf','secPdf','endPreview','help','theme','install','close','showDaee','viewEntry','zoomImg','printEntry','printAll','csv','backup','backupPdf','backupWord','shareLink','copyLink','pickDay']);
 const pvBlock = e => { const s = S.session; if (!s || !s.preview || s.role !== 'admin') return false;
   if (e.type === 'submit'){ e.preventDefault(); e.stopImmediatePropagation(); toast('هذه معاينة فقط — التعديل معطّل', 1); return true; }
   const el = e.target.closest && e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || PV_OK.has(el.dataset.act)) return false;
@@ -1040,10 +1096,13 @@ function startPreview(uid){
 }
 
 /* ============ الأحداث ============ */
+document.addEventListener('input', e=>{ if (e.target.dataset && e.target.dataset.act === 'listQ'){ S.lq[e.target.dataset.id] = e.target.value; drawList(e.target.dataset.id); } });
 document.addEventListener('change', e => {
   const act = e.target.dataset && e.target.dataset.act;
   if (act === 'previewSel' && e.target.value){ const v = e.target.value; v.startsWith('a:') ? startPreviewAdmin(v.slice(2)) : startPreview(v); return; }
   if (act === 'month'){ S.month = e.target.value || thisMonth(); S.session.role === 'admin' ? renderAdmin() : renderProgDaee(); }
+  if (act === 'listZ'){ S.lz[e.target.dataset.id] = e.target.value; drawList(e.target.dataset.id); }
+  if (act === 'listXls'){ const f = e.target.files[0], k = e.target.dataset.id; e.target.value = ''; if (f) importList(k, f).catch(err=>toast('تعذّرت قراءة الملف: ' + errMsg(err), 1)); }
   if (act === 'progF'){ S.pf[e.target.dataset.f] = e.target.value; const b = $('#pLog'); b.innerHTML = (S.session.role === 'admin' ? '' : '<h3>سجل البرامج</h3>') + progLogHTML(); }
   if (act === 'fD'){ S.filterD = e.target.value; tabLog($('#adm')); }
   if (act === 'fT'){ S.filterT = e.target.value; tabLog($('#adm')); }
@@ -1085,7 +1144,7 @@ document.addEventListener('click', async e => {
       return;
     }
     if (act === 'copyLink'){ try { await navigator.clipboard.writeText(siteLink()); toast('تم نسخ الرابط ✔'); } catch(err){ prompt('انسخ الرابط:', siteLink()); } return; }
-    if (act === 'logout'){ S.realSession = null; await API.signOut(); S.session = null; showLogin(); }
+    if (act === 'logout'){ S.realSession = null; await API.signOut(); S.session = null; S.lists = null; S._zn = null; showLogin(); }
     else if (act === 'tab'){ S.tab = id; renderAdmin(); }
     else if (act === 'sec'){ S.sec = id; S.filterD = ''; S.session.role === 'admin' ? renderAdmin() : renderDaee(); }
     else if (act === 'close') closeModal();
@@ -1094,12 +1153,14 @@ document.addEventListener('click', async e => {
       el.disabled = true; for (const d of z) await API.updateDaee(d.uid, {secs: userSecs(d).filter(k=>k!=='meet')});
       toast('تم ✔ الملتقيات الآن لمشرفها المتخصص'); renderAdmin();
     }
-    else if (act === 'recMeet'){ S.rec = true; await renderDaee(); window.scrollTo(0,0); }
+    else if (act === 'recMeet'){ S.rec = true; await loadLists(); await renderDaee(); window.scrollTo(0,0); }
     else if (act === 'recEnd'){ S.rec = false; renderAdmin(); }
     else if (act === 'progNew'){ const [ds,k] = (id||'').split('|'); progForm(ds,k); }
     else if (act === 'progCell') progCell(id);
     else if (act === 'secPdf') secPdf();
     else if (act === 'progOne') progOne(id);
+    else if (act === 'progNone') progNone(id);
+    else if (act === 'listDel'){ const [k,i] = id.split('|'), x = listItems(k)[+i]; if (!x || !confirm(`حذف «${x.n}» من القائمة؟ ما سُجّل باسمه سابقاً لا يُحذف.`)) return; await putList(k, listItems(k).filter((_,n)=>n!==+i)); drawList(k); toast('تم الحذف'); }
     else if (act === 'progXls') await progXls(id);
     else if (act === 'progPdf') progPdf(id);
     else if (act === 'progView'){ S.pview = id; $('#pSched').innerHTML = schedHTML(S.entries); }
