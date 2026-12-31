@@ -436,7 +436,7 @@ function reportHTML(e, ph){
   const st = S.settings;
   return `<div class="report">${headHTML(e.typeId||'tour')}<div class="rh"><div class="rl">تقرير ${secOf(e.typeId).single}</div><h2>${esc(e.title||secOf(e.typeId).single)}</h2></div>
   <table class="rt">  <tr><th>اليوم والتاريخ</th><td>${dayName(e.date)} ${esc(e.date)}</td><th>الوقت</th><td dir="ltr">${esc(e.time||'')}</td></tr>
-  <tr><th>المنطقة</th><td>${esc(e.area||'')}</td><th>المشرف</th><td>${esc(e.name)}</td></tr>
+  <tr><th>المنطقة</th><td>${esc(e.area||'')}</td><th>المشرف</th><td>${esc(e.name)}${e.by?' (سجّلها: '+esc(e.by)+')':''}</td></tr>
   <tr><th>المكان</th><td>${esc(e.placeType||'')} ${e.place?'— '+esc(e.place):''}</td><th>الفئة المستهدفة</th><td>${esc(e.category||'')}</td></tr></table>
   <div class="rbs">${box('حاضر',e.present,'p')}${box('غائب بدون عذر',e.absentU,'u')}${box('غائب بعذر',e.absentE,'x')}</div>
   <h3 style="margin:12px 0 4px">الملاحظات</h3><p style="white-space:pre-wrap;margin:0">${esc(e.notes||'لا توجد ملاحظات.')}</p>${ph===undefined && (e.photoIds||[]).length ? `<div class="rph-load" id="ph-${e.id}">جارٍ تحميل الصور…</div>` : photosHTML(ph)}</div>`;
@@ -484,6 +484,7 @@ function helpHTML(){
     <li><b>نظرة عامة:</b> نسبة إنجاز كل منطقة في الشهر، ومجموع الأنشطة والحضور.</li>
     <li><b>سجل الجولات:</b> كل جولة سجّلها المشرفون، مع الحضور والغياب. تقدر تفتحها وتطبعها، أو تنزّل الشهر كاملاً Excel.</li>
     <li><b>البرامج الدعوية:</b> جدول بأيام الأسبوع أو الشهر مع الصلوات، وإحصائيات المساجد والدعاة والأنواع. اضغط على أي خانة أو على «تسجيل برنامج» للإضافة.</li>
+    <li><b>الجولات الدعوية:</b> من له صلاحية تسجيل الجولات يضغط «تسجيل جولة» ويختار المنطقة، فتُحسب الجولة لها.</li>
     <li><b>الملتقيات الدعوية:</b> من له صلاحية تسجيل الملتقيات يضغط «تسجيل ملتقى» في أعلى الصفحة.</li>
     <li><b>المناطق:</b> تضيف منطقة ومشرفها، وتعدّل أسماء الوعّاظ من زر «الوعّاظ»، وترسل لكل مشرف بيانات دخوله على واتساب.</li>
     ${can('admins')?'<li><b>المشرفون:</b> تضيف المشرفين، وتعدّل أسماءهم، وتحدّد صلاحيات كل واحد، وتوقفه متى شئت.</li><li><b>المساجد والدعاة:</b> تضيف الأسماء ومناطقها أو تحذفها، أو تضيفها دفعة واحدة من ملف Excel.</li><li><b>سجل الدخول:</b> متى كانت آخر جلسة لكل شخص، وكم دقيقة استمرت، وعدد مرات دخوله.</li>':''}
@@ -590,10 +591,11 @@ async function renderDaee(){
   const rec = S.session.role === 'admin', solo = rec || isSpec(S.session), m = $('#main');
   const nowT = new Date().toTimeString().slice(0,5);
   S.marks = new Map((solo?[]:S.session.staff||[]).map(n=>[n,'p']));
-  const my = rec ? [] : fixSec(), X = SC();
-  m.innerHTML = `${rec?`<div class="pv"><span>🤝 تسجيل ملتقى دعوي — تظهر هنا الملتقيات التي سجّلتها أنت.</span><button class="btn" data-act="recEnd">رجوع للوحة التحكم</button></div>`:''}${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة ${solo?'<b>'+esc(S.session.name)+'</b>':`مشرف منطقة <b>${esc(S.session.area||'')}</b>`} كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">القائمة</div><button class="on" data-act="goSec" data-id="secProg"><span class="ic">📊</span>نسبة الإنجاز</button><button data-act="goSec" data-id="secForm"><span class="ic">➕</span>تسجيل ${X.one}</button><button data-act="goSec" data-id="secList"><span class="ic">📋</span>${X.pl} المسجّلة</button><hr><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="toolbar"><h2>أهلاً، ${esc(rec?adminName(S.session):S.session.name)}${S.session.area&&!solo?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>${secBar(my)}
+  const my = rec ? [] : fixSec(), X = SC(), tz = rec && S.sec === 'tour'; S.recZ = '';
+  const zd = () => tz ? S.daees.find(d=>d.uid===S.recZ) : null, base = () => new Map(((zd()||{}).staff || (solo?[]:S.session.staff||[])).map(n=>[n,'p']));
+  m.innerHTML = `${rec?`<div class="pv"><span>${tz?'🚶 تسجيل جولة — اختر المنطقة، وتُحسب الجولة في إنجازها.':'🤝 تسجيل ملتقى دعوي — تظهر هنا الملتقيات التي سجّلتها أنت.'}</span><button class="btn" data-act="recEnd">رجوع للوحة التحكم</button></div>`:''}${S.session.preview?`<div class="pv"><span>👁 معاينة: هذه صفحة ${solo?'<b>'+esc(S.session.name)+'</b>':`مشرف منطقة <b>${esc(S.session.area||'')}</b>`} كما يراها هو. الحفظ معطّل في المعاينة.</span><button class="btn" data-act="endPreview">رجوع للوحة التحكم</button></div>`:''}<div class="shell"><aside class="side"><div class="sh">القائمة</div><button class="on" data-act="goSec" data-id="secProg"><span class="ic">📊</span>نسبة الإنجاز</button><button data-act="goSec" data-id="secForm"><span class="ic">➕</span>تسجيل ${X.one}</button><button data-act="goSec" data-id="secList"><span class="ic">📋</span>${X.pl} المسجّلة</button><hr><button data-act="install"><span class="ic">📲</span>تثبيت التطبيق</button><button data-act="help"><span class="ic">❓</span>المساعدة</button></aside><div><div class="toolbar"><h2>أهلاً، ${esc(rec?adminName(S.session):S.session.name)}${S.session.area&&!solo?` <small style="color:var(--muted);font-size:14px">— منطقة ${esc(S.session.area)}</small>`:''}</h2><label>الشهر <input type="month" id="mPick" value="${S.month}"></label></div>${secBar(my)}
   <section class="card" id="secProg" style="scroll-margin-top:90px"><h3>نسبة الإنجاز — <span id="mLbl"></span></h3><div id="dProg" class="loading">جارٍ التحميل…</div><div id="dDays"></div></section>
-  <section class="card" id="secForm" style="scroll-margin-top:90px"><h3>➕ تسجيل ${X.one} — ${X.name}</h3><form id="addForm"><div class="row3">
+  <section class="card" id="secForm" style="scroll-margin-top:90px"><h3>➕ تسجيل ${X.one} — ${X.name}</h3><form id="addForm">${tz?`<div style="margin-bottom:12px"><label for="fZone">المنطقة</label><select id="fZone" required><option value="">اختر المنطقة…</option>${activeDaees().sort((a,b)=>(a.area||'').localeCompare(b.area||'','ar')).map(d=>`<option value="${d.uid}">${esc(d.area||d.name)} — ${esc(d.name)}</option>`).join('')}</select></div>`:''}<div class="row3">
     <div><label>اليوم والتاريخ — <b id="fDay" style="color:var(--honey-d)">${dayName(today())}</b></label><input type="date" id="fDate" value="${today()}" required></div>
     <div><label>الوقت</label><input type="time" id="fTime" value="${nowT}"></div>
     <div><label>الفئة المستهدفة</label><input id="fCat" placeholder="مثال: أصحاب المحلات والمتسوقون"></div></div>
@@ -609,22 +611,23 @@ async function renderDaee(){
   <section class="card" id="secList" style="scroll-margin-top:90px"><h3>${X.pl} المسجّلة في هذا الشهر</h3><div id="dList"></div></section></div></div>`;
   drawAtt(); S.pending = []; drawPending();
   bindPhotos();
+  if (tz) $('#fZone').onchange = e => { S.recZ = e.target.value; S.marks = base(); drawAtt(); loadDaee(); };
   $('#fDate').onchange = e => { $('#fDay').textContent = dayName(e.target.value); };
   $('#mPick').onchange = e => { S.month = e.target.value || thisMonth(); loadDaee(); };
   $('#addForm').onsubmit = async ev => {
     ev.preventDefault(); if (S.session.preview) return toast('هذه معاينة فقط — الحفظ متاح للمشرف نفسه', 1);
-    const t = {id:X.id, name:X.single};
+    const t = {id:X.id, name:X.single}, z = zd(); if (tz && !z) return toast('اختر المنطقة أولاً', 1);
     const date = $('#fDate').value, btn = ev.target.querySelector('button'); btn.disabled = true;
     try {
       const g = {p:[],u:[],x:[]}; S.marks.forEach((v,n)=>g[v].push(n));
       const photoIds = (S.pending||[]).map(()=>API.newPhotoId());
-      const ops = photoIds.map((pid,i)=>API.savePhoto(pid, {uid:S.session.uid, data:S.pending[i], createdAt:Date.now()}));
-      ops.push(API.addEntry({ photoIds, uid:S.session.uid, name:rec?adminName(S.session):S.session.name, area:S.session.area||'', typeId:t.id, typeName:t.name, date, month:date.slice(0,7),
+      const ops = photoIds.map((pid,i)=>API.savePhoto(pid, {uid:z?z.uid:S.session.uid, data:S.pending[i], createdAt:Date.now()}));
+      ops.push(API.addEntry({ photoIds, uid:z?z.uid:S.session.uid, name:z?z.name:rec?adminName(S.session):S.session.name, ...(z?{by:adminName(S.session)}:{}), area:z?z.area||'':S.session.area||'', typeId:t.id, typeName:t.name, date, month:date.slice(0,7),
         time:$('#fTime').value, title:$('#fTitle').value.trim(), placeType:$('#fPlaceT').value, place:$('#fPlace').value.trim(), category:$('#fCat').value.trim(),
         count:1, present:g.p, absentU:g.u, absentE:g.x, notes:$('#fNotes').value.trim(), createdAt:Date.now() }));
       const res = await Promise.race([Promise.all(ops).then(()=>'ok'), new Promise(r=>setTimeout(()=>r('queued'), navigator.onLine ? 6000 : 300))]);
       toast(res === 'ok' ? 'تم حفظ ' + X.the + ' ✔' : 'حُفظ ' + X.the + ' على جهازك ✔ وسيُرفع تلقائياً عند عودة الإنترنت'); ['fTitle','fPlace','fCat','fNotes'].forEach(i=>$('#'+i).value='');
-      S.marks = new Map((solo?[]:S.session.staff||[]).map(n=>[n,'p'])); drawAtt(); S.pending = []; drawPending();
+      S.marks = base(); drawAtt(); S.pending = []; drawPending();
       if (date.slice(0,7) !== S.month){ S.month = date.slice(0,7); $('#mPick').value = S.month; }
       loadDaee();
     } catch(e){ toast(errMsg(e), 1); }
@@ -648,14 +651,14 @@ function bindPhotos(){
 function drawPending(){ const b = $('#pend'); if (!b) return; b.innerHTML = (S.pending||[]).map((p,i)=>`<div style="position:relative;width:110px"><img src="${p}" style="width:110px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button type="button" class="mini danger" data-act="rmPhoto" data-id="${i}" style="position:absolute;top:2px;left:2px;margin:0">✕</button></div>`).join(''); }
 function drawAtt(){
   const L = [...S.marks];
-  $('#attList').innerHTML = L.length ? L.map(([n,v],i)=>`<div class="att"><span class="nm2"><small>${i+1}</small>${esc(n)}</span><span class="tg">${[['p','✓ حاضر'],['u','✕ غائب بدون عذر'],['x','غائب بعذر']].map(([k,l])=>`<button type="button" class="${k} ${v===k?'on':''}" data-act="mark" data-id="${i}" data-v="${k}">${l}</button>`).join('')}</span></div>`).join('') : `<p class="empty">${S.session.role==='admin'||isSpec(S.session)?'أضف أسماء الحاضرين من الأسفل':'لا توجد أسماء وعّاظ لمنطقتك بعد — أضفها من الأسفل'}</p>`;
+  $('#attList').innerHTML = L.length ? L.map(([n,v],i)=>`<div class="att"><span class="nm2"><small>${i+1}</small>${esc(n)}</span><span class="tg">${[['p','✓ حاضر'],['u','✕ غائب بدون عذر'],['x','غائب بعذر']].map(([k,l])=>`<button type="button" class="${k} ${v===k?'on':''}" data-act="mark" data-id="${i}" data-v="${k}">${l}</button>`).join('')}</span></div>`).join('') : `<p class="empty">${S.session.role==='admin'||isSpec(S.session)?(S.session.role==='admin'&&S.sec==='tour'&&!S.recZ?'اختر المنطقة لتظهر أسماء وعّاظها':'أضف أسماء الحاضرين من الأسفل'):'لا توجد أسماء وعّاظ لمنطقتك بعد — أضفها من الأسفل'}</p>`;
   const c = {p:0,u:0,x:0}; S.marks.forEach(v=>c[v]++);
   $('#cnt').innerHTML = `<span>حاضر: ${c.p}</span><span>غائب بدون عذر: ${c.u}</span><span>غائب بعذر: ${c.x}</span>`;
 }
 async function loadDaee(){
   try {
     S.types = tourTypes();
-    const all = await API.entriesForUser(S.session.uid);
+    const tz = S.session.role === 'admin' && S.sec === 'tour', all = tz ? (await API.entriesForMonth(S.month,'tour')).filter(e=>S.recZ && e.uid===S.recZ) : await API.entriesForUser(S.session.uid);
     const mine = all.filter(e=>e.month===S.month && (e.typeId||'tour')===S.sec);
     $('#mLbl').textContent = monthName(S.month);
     $('#dProg').className = ''; $('#dProg').innerHTML = progHTML(progressFor(mine, S.types));
@@ -884,9 +887,9 @@ function progReport(e, ph){
 function progPrintList(list){ printDoc('سجل البرامج الدعوية — ' + monthName(S.month), `<p class="c">عدد البرامج: ${list.length} · عدد المساجد: ${groupBy(list,KINDS.mosque.val).length} · عدد الدعاة: ${groupBy(list,e=>e.daee).length}</p>${listTbl(list)}`); }
 
 /* ============ لوحة المشرف ============ */
-const PERMS = [['meetadd','تسجيل الملتقيات الدعوية'],['progadd','تسجيل البرامج الدعوية'],['zones','إدارة المناطق والوعّاظ وحسابات مشرفيها'],['log','حذف الأنشطة من السجل'],['settings','تعديل الإعدادات (الهدف، الأماكن، الشعار)'],['admins','إدارة المشرفين وصلاحياتهم (صلاحيات كاملة)']];
+const PERMS = [['touradd','تسجيل الجولات الدعوية عن أي منطقة'],['meetadd','تسجيل الملتقيات الدعوية'],['progadd','تسجيل البرامج الدعوية'],['zones','إدارة المناطق والوعّاظ وحسابات مشرفيها'],['log','حذف الأنشطة من السجل'],['settings','تعديل الإعدادات (الهدف، الأماكن، الشعار)'],['admins','إدارة المشرفين وصلاحياتهم (صلاحيات كاملة)']];
 /* الافتراضي عند عدم التحديد: البرامج الدعوية وتسجيلها لأصحاب الصلاحيات الكاملة فقط */
-const permOf = (d,p) => { const v = (d.perms||{})[p]; if (v !== undefined) return !!v; return p === 'admins' ? false : (p === 'sec_prog' || p === 'progadd' || p === 'meetadd') ? !!(d.perms||{}).admins : true; };
+const permOf = (d,p) => { const v = (d.perms||{})[p]; if (v !== undefined) return !!v; return p === 'admins' ? false : (p === 'sec_prog' || p === 'progadd' || p === 'meetadd' || p === 'touradd') ? !!(d.perms||{}).admins : true; };
 function can(p){ const s = S.session; if (!s || s.role !== 'admin') return false; return s.owner ? true : permOf(s, p); }
 const roleName = s => s.owner ? 'مدير النظام' : (permOf(s,'admins') ? 'مشرف بصلاحيات كاملة' : 'مشرف');
 const TABS = [['overview','نظرة عامة'],['log','السجل'],['daees','المناطق'],['admins','المشرفون'],['lists','المساجد والدعاة'],['visits','سجل الدخول'],['settings','الإعدادات']];
@@ -910,7 +913,7 @@ async function renderAdmin(){
     ({overview:tabOverview, log:tabLog, daees:tabDaees, types:tabTypes, admins:tabAdmins, lists:tabLists, visits:tabVisits, settings:tabSettings})[S.tab](a);
   } catch(e){ $('#adm').innerHTML = `<p class="empty">${esc(errMsg(e))}</p>`; }
 }
-const monthBar = t => `<div class="toolbar"><h2>${t}</h2><div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label>الشهر <input type="month" value="${S.month}" data-act="month"></label>${S.sec==='meet'&&can('meetadd')?'<button class="btn" data-act="recMeet">➕ تسجيل ملتقى</button>':''}</div></div>`;
+const monthBar = t => `<div class="toolbar"><h2>${t}</h2><div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label>الشهر <input type="month" value="${S.month}" data-act="month"></label>${(S.sec==='meet'&&can('meetadd'))||(S.sec==='tour'&&can('touradd'))?`<button class="btn" data-act="recMeet">➕ تسجيل ${SC().one}</button>`:''}</div></div>`;
 const secDaees = () => S.daees.filter(d=>userSecs(d).includes(S.sec));
 const activeDaees = () => secDaees().filter(d=>d.active!==false).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
 
@@ -997,7 +1000,7 @@ function tabTypes(a){
 function tabAdmins(a){
   const list = [...(S.admins||[])].sort((x,y)=>(x.name||'').localeCompare(y.name||'','ar'));
   const zl = (S.daees||[]).filter(d=>d.active!==false).sort((x,y)=>(x.area||'').localeCompare(y.area||'','ar'));
-  const boxes = (pre, d) => `<div style="margin:4px 0 8px"><small style="color:var(--muted)">الأقسام التي يراها:</small>${SECS.map(x=>`<label style="display:flex;gap:8px;align-items:center;color:var(--brown);font-size:14px;margin:4px 0"><input type="checkbox" style="width:auto" data-perm="sec_${x.id}" id="${pre}sec_${x.id}" ${d ? (permOf(d,'sec_'+x.id)?'checked':'') : (x.id!=='prog'?'checked':'')}>${x.ic} ${x.name}</label>`).join('')}</div><small style="color:var(--muted)">صلاحيات إضافية:</small>` + PERMS.map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center;color:var(--brown);font-size:14px;margin:4px 0"><input type="checkbox" style="width:auto" data-perm="${k}" id="${pre}${k}" ${d ? (permOf(d,k)?'checked':'') : (k!=='admins'&&k!=='progadd'&&k!=='meetadd'?'checked':'')}>${l}</label>`).join('');
+  const boxes = (pre, d) => `<div style="margin:4px 0 8px"><small style="color:var(--muted)">الأقسام التي يراها:</small>${SECS.map(x=>`<label style="display:flex;gap:8px;align-items:center;color:var(--brown);font-size:14px;margin:4px 0"><input type="checkbox" style="width:auto" data-perm="sec_${x.id}" id="${pre}sec_${x.id}" ${d ? (permOf(d,'sec_'+x.id)?'checked':'') : (x.id!=='prog'?'checked':'')}>${x.ic} ${x.name}</label>`).join('')}</div><small style="color:var(--muted)">صلاحيات إضافية:</small>` + PERMS.map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center;color:var(--brown);font-size:14px;margin:4px 0"><input type="checkbox" style="width:auto" data-perm="${k}" id="${pre}${k}" ${d ? (permOf(d,k)?'checked':'') : (k!=='admins'&&k!=='progadd'&&k!=='meetadd'&&k!=='touradd'?'checked':'')}>${l}</label>`).join('');
   a.innerHTML = `<section class="card"><h3>➕ إضافة مشرف</h3><p style="color:var(--muted);font-size:13px;margin-top:-6px">حدّد الأقسام التي يراها (الجولات، الملتقيات، البرامج) والصلاحيات الإضافية من الأسفل.</p><form id="aForm"><div class="grid-form">
   <div><label>الاسم الكامل</label><input id="aName" required></div>
   <div><label>الصفة</label><input id="aTitle" placeholder="مثال: رئيس قسم الدعوة والإرشاد"></div>
